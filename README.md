@@ -50,3 +50,23 @@ the framework. Lua/Luau-only mods need no build at all.
 
 MIT (see each mod's folder; vendored bits keep their own licenses).
 Not affiliated with Mojang, Microsoft, or Telltale.
+
+## Mod managers
+
+Mods from this repo work with generic managers today:
+
+- **Amethyst (Linux):** a ready custom-game definition ships in the
+  ttmod repo (`tools/amethyst/Minecraft_Story_Mode.json`) — copy it to
+  `~/.config/AmethystModManager/custom_games/`, select *Minecraft:
+  Story Mode* in Amethyst and point it at your game folder once. The
+  definition routes mods into `mods/`, sets the `dinput8` Wine
+  override for Proton prefixes, and whitelists TTMod's `config/` +
+  `logs/` from restore. (Verified with Amethyst 2.6.5:
+  `amethyst-mod-manager-cli list-games` shows the game; finish the
+  folder pick in the GUI.)
+- **Vortex (Windows):** add Minecraft: Story Mode as a custom game
+  pointing at the game folder; deploy target is the `mods/` folder.
+
+A Thunderstore community application (the preferred long-term home:
+free fast downloads, one-click installs in r2modman/Gale/Amethyst) is
+drafted in [THUNDERSTORE-APPLICATION.md](THUNDERSTORE-APPLICATION.md).
