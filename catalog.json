@@ -5,6 +5,9 @@
       "name": "Config Showcase",
       "version": "1.0.0",
       "description": "Every config type (bool/int/float/string/enum/color) read back via ttmod.config.get_all().",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
@@ -19,6 +22,9 @@
       "name": "Launch Counter (Lua)",
       "version": "1.0.0",
       "description": "Increments a persisted config counter every launch: proves ttmod.config get/set across restarts.",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
@@ -33,6 +39,9 @@
       "name": "Hello TTMod Lua",
       "version": "1.0.0",
       "description": "PR 30 wiring proof: a main.lua that runs on the TTMod-owned Lua VM at init.",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
@@ -53,6 +62,9 @@
       "name": "Text Recolour",
       "version": "1.0.0",
       "description": "Tints the native Mods menu from config/menu.theme.json.",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
@@ -67,6 +79,9 @@
       "name": "Mixed Runtime Demo",
       "version": "1.0.0",
       "description": "Native plugin registers ttmod.native[\"mixed.demo\"].add; the Lua entrypoint calls it.",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
@@ -81,6 +96,9 @@
       "name": "Skip Intro",
       "version": "4.1.0",
       "description": "No intro screens: a small plugin regenerates the six patched Boot archives from your own game files at load time (patched bootTitle: hide the boot scene, jump straight to quick-boot). ~1s black, then the main menu. No game content ships in the mod.",
+      "license": null,
+      "authors": [],
+      "homepage": null,
       "games": [
         "minecraft-story-mode:s1"
       ],
