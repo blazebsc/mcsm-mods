@@ -1,0 +1,63 @@
+# Put your Minecraft skin on Jesse (Java skin → TTMod mod)
+
+For Windows 11 players who want their own Minecraft (Java) skin in
+Minecraft: Story Mode, without touching game files by hand.
+
+## Before you start
+
+- **TTMod installed**: copy `dinput8.dll` and `ttmod_framework.dll`
+  into your game folder (see the TTMod install guide / release).
+- **Python 3**: install from <https://www.python.org/downloads/> and
+  tick **“Add python.exe to PATH”** during setup. Nothing else to
+  install — the converter uses only the Python standard library.
+
+## Convert your skin (2 minutes)
+
+1. Download your skin as a **64×64 PNG** from your skin site
+   (the modern format — old 64×32 skins are not supported yet).
+2. **Drag the PNG file onto `convert-skin.bat`** in this folder.
+3. When asked, paste your game folder path (the folder containing
+   `archives\` and `MinecraftStoryMode.exe`), e.g.
+   `C:\Games\Minecraft - Story Mode`, and press Enter.
+4. The converter rebuilds Jesse's skin texture with your torso,
+   arms and legs, and writes a mod folder called **`skin-import`**
+   next to the converter.
+5. Move the `skin-import` folder into your game's **`mods\`** folder.
+6. Launch the game, go to character select, and pick the
+   **bottom-middle portrait (Male A)** — that's your skin.
+   (Portrait pictures stay the stock drawings; only the 3D model
+   changes. You can enable/disable the skin in the in-game Mods menu.)
+
+Equivalent command-line use:
+
+```sh
+python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
+```
+
+## Honest limits (v1)
+
+- **Body only**: torso, arms and hands come from your skin. The
+  **head, hair and face keep Jesse's original texture** — mapping the
+  Java head onto Jesse's head UVs is future work.
+- **Male A slot only** for now (bottom-middle portrait).
+- The Java skin's transparent **overlay layer** (hat/jacket layer)
+  is ignored.
+- Your own game files are read from your install; the generated mod
+  contains rebuilt archives made from them. Nothing is uploaded.
+
+## How it works (for the curious)
+
+Jesse's appearances are texture swaps on one model
+(`skM1_jesseMaleA.d3dtx`, a raw 128×128 texture). The converter maps
+five regions of a Java skin — torso, both arms, both legs — onto the
+matching regions of Jesse's texture atlas (nearest-neighbour fit,
+masked to the atlas's own shapes), then rebuilds **all eight**
+archives that carry the skin (patch-set archives shadow the base
+one, so all eight must carry the new skin or nothing changes).
+The result is served by TTMod as a normal mod in `mods\` — your
+game files are never replaced, and deleting the mod folder removes
+the skin completely.
+
+The archive reader/writer is vendored from
+[mcsm-sdk](https://github.com/moonleaks/mcsm-sdk) (MIT, see
+`mcsm-sdk/LICENSE`).

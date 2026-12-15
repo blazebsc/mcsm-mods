@@ -1,0 +1,18 @@
+{
+  "mods": [
+    {
+      "id": "skip.title",
+      "name": "Skip Intro",
+      "version": "4.1.0",
+      "description": "No intro screens: a small plugin regenerates the six patched Boot archives from your own game files at load time (patched bootTitle: hide the boot scene, jump straight to quick-boot). ~1s black, then the main menu. No game content ships in the mod.",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [],
+      "source": "mods/skip-intro/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# built zips (published via GitHub Releases, indexed by catalog.json)
+dist/
+*.zip
+
+# generated skin mod output from the converter
+skin-import/
+tools/skin-converter/skin-import/
+
+# python
+__pycache__/

@@ -1,0 +1,18 @@
+{
+    "id": "skip.title",
+    "name": "Skip Intro",
+    "version": "4.1.0",
+    "description": "No intro screens: a small plugin regenerates the six patched Boot archives from your own game files at load time (patched bootTitle: hide the boot scene, jump straight to quick-boot). ~1s black, then the main menu. No game content ships in the mod.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "plugin": "plugins/skip-title.dll",
+    "arch": "x86",
+    "files": {
+        "archives/MCSM_pc_Boot_data.ttarch2": "files/archives/MCSM_pc_Boot_data.ttarch2",
+        "archives/MCSM_pc_PC_P_Boot_compressed.ttarch2": "files/archives/MCSM_pc_PC_P_Boot_compressed.ttarch2",
+        "archives/MCSM_pc_PC_103_Boot_compressed.ttarch2": "files/archives/MCSM_pc_PC_103_Boot_compressed.ttarch2",
+        "archives/MCSM_pc_PC_104_Boot_compressed.ttarch2": "files/archives/MCSM_pc_PC_104_Boot_compressed.ttarch2",
+        "archives/MCSM_pc_PC_105_Boot_compressed.ttarch2": "files/archives/MCSM_pc_PC_105_Boot_compressed.ttarch2",
+        "archives/MCSM_pc_PC_D102_Boot_compressed.ttarch2": "files/archives/MCSM_pc_PC_D102_Boot_compressed.ttarch2"
+    }
+}
