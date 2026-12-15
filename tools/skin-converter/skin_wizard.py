@@ -87,33 +87,45 @@ def main() -> int:
     while True:
         skin_path = ask_skin()
         while True:
-            print("\nWhich appearance slot should this skin wear?")
+            print("\nWhich appearance slot(s) should this skin wear?")
+            print("  (comma-separated numbers = same skin on several slots, e.g. 1,4)")
             for i, (tgt, (_tex, _sex, portrait)) in enumerate(SLOTS, 1):
                 mark = "  (already chosen)" if tgt in taken else ""
                 print(f"  {i}. {tgt:<12} {portrait}{mark}")
-            raw = ask(f"Slot number [1-{len(SLOTS)}]", "1")
+            raw = ask(f"Slot number(s) [1-{len(SLOTS)}]", "1")
             try:
-                idx = int(raw) - 1
-                assert 0 <= idx < len(SLOTS)
+                picks = []
+                for piece in raw.split(","):
+                    piece = piece.strip()
+                    if not piece:
+                        continue
+                    idx = int(piece) - 1
+                    assert 0 <= idx < len(SLOTS)
+                    picks.append(SLOTS[idx][0])
+                assert picks
             except (ValueError, AssertionError):
-                print("  pick a number from the list")
+                print("  pick number(s) from the list, comma-separated")
                 continue
-            tgt = SLOTS[idx][0]
-            if tgt in taken:
-                print(f"  {tgt} already has a skin — pick another slot")
+            clash = [tgt for tgt in picks if tgt in taken]
+            if clash:
+                print(f"  {', '.join(clash)} already has a skin — pick other slot(s)")
                 continue
             break
-        jobs.append((tgt, skin_path))
-        taken.add(tgt)
-        print(f"  -> {skin_path.name} goes on {tgt} ({conv.TARGETS[tgt][2]})")
+        for tgt in picks:
+            jobs.append((tgt, skin_path))
+            taken.add(tgt)
+            print(f"  -> {skin_path.name} goes on {tgt} ({conv.TARGETS[tgt][2]})")
         if len(jobs) >= len(SLOTS):
             break
         if not ask_yes_no("\nAdd another skin for a different slot?", default=False):
             break
 
     print()
-    head = ask_yes_no("Also put your skin on the head/face/hair?\n"
-                      "  (No = Jesse keeps his own face and hair, only the body changes)", default=True)
+    print("\nWarning: putting a skin on the head can cause graphical glitches -")
+    print("Jesse's face geometry differs from a Minecraft head, so eyes, mouth")
+    print("and hair may stretch or look misplaced with head mapping on.")
+    print("(Say No to keep Jesse's default face/hair; body is unaffected.)")
+    head = ask_yes_no("Also put your skin on the head/face/hair?", default=True)
     words = [w for w in jobs[0][1].stem.replace("-", " ").replace("_", " ").split()
              if not w.isdigit() and len(w) < 12]
     first_stem = " ".join(words).title()
@@ -125,13 +137,28 @@ def main() -> int:
     install = ask_yes_no("Install into the game now?", default=True)
 
     out_dir = game / "mods" / "skin-import" if install else Path("skin-import")
+    base_mod_dir = None
     if out_dir.exists() and any(out_dir.iterdir()):
-        if not ask_yes_no(f"{out_dir} already exists — replace it?", default=True):
-            out_dir = Path("skin-import")
-            print(f"  saving to ./{out_dir.name} instead")
+        print(f"\n{out_dir} already exists (a previous conversion).")
+        print("  [1] Merge: keep its other slots, overwrite only the ones you picked")
+        print("  [2] Replace it entirely with this conversion")
+        print("  [3] Save as ./skin-import next to the wizard instead")
+        while True:
+            choice = ask("Choose 1/2/3", "1")
+            if choice == "1":
+                base_mod_dir = out_dir
+                break
+            if choice == "2":
+                break
+            if choice == "3":
+                out_dir = Path("skin-import")
+                print(f"  saving to ./{out_dir.name} instead")
+                break
+            print("  pick 1, 2 or 3")
 
     print(f"\nConverting {len(jobs)} skin(s)...")
-    slot_lines, _files = conv.build_mod(jobs, game, out_dir, name, no_head=not head)
+    slot_lines, _files = conv.build_mod(jobs, game, out_dir, name, no_head=not head,
+                                        base_mod_dir=base_mod_dir)
     print()
     print("Done!" if install else f"Done — mod folder: {out_dir.resolve()}")
     for tgt, _skin in jobs:

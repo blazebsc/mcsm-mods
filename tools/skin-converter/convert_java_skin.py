@@ -540,7 +540,7 @@ def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str, apply
     return tex[:off] + bytes(bgra) + tex[off + ATLAS * ATLAS * 4:]
 
 
-def build_mod(jobs, game: Path, out_dir: Path, name: str, no_head: bool) -> list:
+def build_mod(jobs, game: Path, out_dir: Path, name: str, no_head: bool, base_mod_dir=None) -> list:
     """Convert [(target, skin_path), ...] into a mod folder. Returns slot lines."""
     archives_dir = game / "archives"
     base_archive = archives_dir / ARCHIVES[0]
@@ -566,11 +566,32 @@ def build_mod(jobs, game: Path, out_dir: Path, name: str, no_head: bool) -> list
             slot_lines.append(f"{tgt}: {skin_path.name}")
             print(f"converted {skin_path.name} -> {texture} ({portrait})")
 
+    # Merge mode: rebuild on top of a previous conversion's archives so
+    # slots not in this run keep their already-converted skins.
+    skin_slots = {}
+    src_archives = archives_dir
+    if base_mod_dir is not None:
+        base_mod_dir = Path(base_mod_dir)
+        prev_manifest_path = base_mod_dir / "manifest.json"
+        if prev_manifest_path.exists():
+            try:
+                prev = json.loads(prev_manifest_path.read_text())
+                if isinstance(prev.get("skin_slots"), dict):
+                    skin_slots.update(prev["skin_slots"])
+            except Exception:
+                pass
+        src_archives = base_mod_dir / "files" / "archives"
+        if not (src_archives / ARCHIVES[0]).exists():
+            raise SystemExit(f"error: {src_archives} not found - is that a previous skin-import mod?")
+    for tgt, skin_path in jobs:
+        skin_slots[tgt] = skin_path.name
+    slot_lines = [f"{tgt}: {skin_slots[tgt]}" for tgt in TARGETS if tgt in skin_slots]
+
     files_dir = out_dir / "files" / "archives"
     files_dir.mkdir(parents=True, exist_ok=True)
     files = {}
     for arc_name in ARCHIVES:
-        src = archives_dir / arc_name
+        src = src_archives / arc_name
         if not src.exists():
             raise SystemExit(f"error: {src} missing from your game archives")
         with Archive.open(src) as a:
@@ -594,6 +615,7 @@ def build_mod(jobs, game: Path, out_dir: Path, name: str, no_head: bool) -> list
                        "locally from your own game files.",
         "api": 1,
         "games": ["minecraft-story-mode:s1"],
+        "skin_slots": skin_slots,
         "files": files,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
@@ -614,6 +636,8 @@ def main() -> int:
                     help="alias for --target female-a")
     ap.add_argument("--no-head", action="store_true",
                     help="leave Jesse's head/face/hair texture untouched (body only)")
+    ap.add_argument("--merge-from", default=None, metavar="MODDIR",
+                    help="keep slots already converted in this existing mod folder, overwrite only the slots given")
     ap.add_argument("--also", action="append", default=[], metavar="TARGET=SKIN.png",
                     help="add another slot with its own skin (repeatable), e.g. --also female-a=skin2.png")
     args = ap.parse_args()
@@ -636,7 +660,7 @@ def main() -> int:
         seen_targets.add(tgt)
 
     out_dir = Path(args.out) if args.out else Path("skin-import")
-    slot_lines, files = build_mod(jobs, game, out_dir, args.name, args.no_head)
+    slot_lines, files = build_mod(jobs, game, out_dir, args.name, args.no_head, base_mod_dir=args.merge_from)
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
           f"launch the game, and pick each appearance.")

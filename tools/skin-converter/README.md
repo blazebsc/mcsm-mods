@@ -55,8 +55,12 @@ python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
 
 ## Honest limits (v1)
 
-- **A appearances only**: Male A (bottom-middle) by default, Female A
-  (top-middle) with `--female`. B/base slots not mapped yet.
+- **All six appearance slots** work via `--target` (male-a default;
+  male-b, male-base, female-a, female-b, female-base).
+- **Head mapping may glitch**: Jesse's face geometry differs from a
+  Minecraft head, so eyes/mouth/hair can stretch or look misplaced.
+  Re-run with `--no-head` (or answer No in the wizard) to keep
+  Jesse's default face/hair — body conversion is unaffected.
 - **Hair comes from your skin's overlay layer** (the second head box
   in skin editors — the hat/hair layer). If your skin has no overlay
   hair, Jesse keeps his own hair colour there.
