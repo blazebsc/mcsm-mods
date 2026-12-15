@@ -1,0 +1,12 @@
+{
+    "id": "mixed.demo",
+    "name": "Mixed Runtime Demo",
+    "version": "1.0.0",
+    "description": "Native plugin registers ttmod.native[\"mixed.demo\"].add; the Lua entrypoint calls it.",
+    "api": 6,
+    "games": ["minecraft-story-mode:s1"],
+    "plugin": "plugins/mixed-demo.dll",
+    "arch": "x86",
+    "runtimes": ["native", "lua"],
+    "entrypoints": {"lua": "main.lua"}
+}

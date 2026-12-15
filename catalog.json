@@ -1,6 +1,82 @@
 {
   "mods": [
     {
+      "id": "config.showcase",
+      "name": "Config Showcase",
+      "version": "1.0.0",
+      "description": "Every config type (bool/int/float/string/enum/color) read back via ttmod.config.get_all().",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [],
+      "source": "mods/config-showcase/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    },
+    {
+      "id": "counter.lua",
+      "name": "Launch Counter (Lua)",
+      "version": "1.0.0",
+      "description": "Increments a persisted config counter every launch: proves ttmod.config get/set across restarts.",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [],
+      "source": "mods/counter-lua/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    },
+    {
+      "id": "hello.lua",
+      "name": "Hello TTMod Lua",
+      "version": "1.0.0",
+      "description": "PR 30 wiring proof: a main.lua that runs on the TTMod-owned Lua VM at init.",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [
+        "mods.read",
+        "game.read",
+        "game.lua",
+        "filesystem.read",
+        "filesystem.write"
+      ],
+      "source": "mods/hello-lua/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    },
+    {
+      "id": "menu.theme",
+      "name": "Text Recolour",
+      "version": "1.0.0",
+      "description": "Tints the native Mods menu from config/menu.theme.json.",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [],
+      "source": "mods/menu-theme/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    },
+    {
+      "id": "mixed.demo",
+      "name": "Mixed Runtime Demo",
+      "version": "1.0.0",
+      "description": "Native plugin registers ttmod.native[\"mixed.demo\"].add; the Lua entrypoint calls it.",
+      "games": [
+        "minecraft-story-mode:s1"
+      ],
+      "permissions": [],
+      "source": "mods/mixed-demo/",
+      "zip": null,
+      "url": null,
+      "sha256": null
+    },
+    {
       "id": "skip.title",
       "name": "Skip Intro",
       "version": "4.1.0",

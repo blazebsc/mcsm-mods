@@ -11,7 +11,12 @@ directory — enable/disable from TTMod's in-game Mods menu.
 | Mod | What it does | Kind |
 |---|---|---|
 | [skip-intro](mods/skip-intro/) | No intro screens — straight to the main menu (~1 s). | Native plugin (generator) |
-| [skin-converter](tools/skin-converter/) | Put **your Minecraft Java skin** on Jesse (Male A): drag a 64×64 skin PNG onto `convert-skin.bat`, get a ready mod. Body regions from your skin; head mapping in progress. | Tool |
+| [skin-converter](tools/skin-converter/) | Put **your Minecraft Java skin** on Jesse (Male A): drag a 64×64 skin PNG onto `convert-skin.bat`, get a ready mod (body + face + hair). | Tool |
+| [menu-theme](mods/menu-theme/) | Recolours the Mods menu text (config `menu.theme.json`). | Native plugin |
+| [hello-lua](mods/hello-lua/) | Minimal Lua mod template — start here. | Template |
+| [counter-lua](mods/counter-lua/) | Persistent counter via `ttmod.config` — config template. | Template |
+| [config-showcase](mods/config-showcase/) | Every config type (bool/int/float/string/enum/color) in action. | Template |
+| [mixed-demo](mods/mixed-demo/) | Native plugin + Lua bridge (`ttmod.native`) template. | Template |
 
 More mods land here as they graduate from ttmod's `examples/`
 (probe mods stay in ttmod; player-facing mods live here).

@@ -1,0 +1,13 @@
+{
+    "id": "counter.lua",
+    "name": "Launch Counter (Lua)",
+    "version": "1.0.0",
+    "description": "Increments a persisted config counter every launch: proves ttmod.config get/set across restarts.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "config": [
+        {"key": "launches", "type": "int", "label": "Launches", "default": 0, "min": 0, "max": 1000000, "step": 1}
+    ],
+    "entrypoints": {"lua": "main.lua"}
+}

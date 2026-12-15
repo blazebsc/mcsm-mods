@@ -1,0 +1,14 @@
+{
+    "id": "hello.lua",
+    "name": "Hello TTMod Lua",
+    "version": "1.0.0",
+    "description": "PR 30 wiring proof: a main.lua that runs on the TTMod-owned Lua VM at init.",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "permissions": ["mods.read", "game.read", "game.lua", "filesystem.read", "filesystem.write"],
+    "config": [
+        {"key": "level", "type": "int", "label": "Level", "default": 3, "min": 1, "max": 9, "step": 1}
+    ],
+    "entrypoints": {"lua": "main.lua"}
+}

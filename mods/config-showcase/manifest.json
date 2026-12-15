@@ -1,0 +1,18 @@
+{
+    "id": "config.showcase",
+    "name": "Config Showcase",
+    "version": "1.0.0",
+    "description": "Every config type (bool/int/float/string/enum/color) read back via ttmod.config.get_all().",
+    "api": 1,
+    "games": ["minecraft-story-mode:s1"],
+    "runtimes": ["lua"],
+    "config": [
+        {"key": "fancy", "type": "bool", "label": "Fancy", "default": true},
+        {"key": "level", "type": "int", "label": "Level", "default": 3, "min": 1, "max": 9, "step": 1},
+        {"key": "ratio", "type": "float", "label": "Ratio", "default": 0.5, "min": 0, "max": 1, "step": 0.1},
+        {"key": "greeting", "type": "string", "label": "Greeting", "default": "hello"},
+        {"key": "mode", "type": "enum", "label": "Mode", "default": "cozy", "options": ["cozy", "wild"]},
+        {"key": "accent", "type": "color", "label": "Accent", "default": "#E0A040"}
+    ],
+    "entrypoints": {"lua": "main.lua"}
+}
