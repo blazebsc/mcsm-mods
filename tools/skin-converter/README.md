@@ -28,6 +28,16 @@ Minecraft: Story Mode, without touching game files by hand.
    (Portrait pictures stay the stock drawings; only the 3D model
    changes. You can enable/disable the skin in the in-game Mods menu.)
 
+Multiple skins, one mod (one skin per appearance slot):
+
+```sh
+python convert_java_skin.py skin1.png "C:\Games\Minecraft - Story Mode" \
+    --target male-a --also female-a=skin2.png --also male-b=skin3.png
+```
+
+Each `--also TARGET=SKIN.png` adds a slot; one folder toggles all of
+them in the Mods menu. `--no-head` applies to every slot in the run.
+
 Equivalent command-line use:
 
 ```sh

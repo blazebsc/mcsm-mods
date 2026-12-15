@@ -554,26 +554,50 @@ def main() -> int:
                     help="alias for --target female-a")
     ap.add_argument("--no-head", action="store_true",
                     help="leave Jesse's head/face/hair texture untouched (body only)")
+    ap.add_argument("--also", action="append", default=[], metavar="TARGET=SKIN.png",
+                    help="add another slot with its own skin (repeatable), e.g. --also female-a=skin2.png")
     args = ap.parse_args()
 
-    skin_path, game = Path(args.skin), Path(args.game_dir)
-    skin, w, h = read_png_rgba(skin_path)
-    if (w, h) != (64, 64):
-        raise SystemExit(f"error: expected a 64x64 modern Java skin, got {w}x{h}. "
-                         "Old 64x32 skins are not supported yet - download the 64x64 version "
-                         "from your skin site.")
+    game = Path(args.game_dir)
+    if args.female:
+        args.target = "female-a"
+    jobs = [(args.target, Path(args.skin))]
+    for spec in args.also:
+        if "=" not in spec:
+            raise SystemExit(f"error: --also expects TARGET=SKIN.png, got {spec!r}")
+        tgt, skin_file = spec.split("=", 1)
+        if tgt not in TARGETS:
+            raise SystemExit(f"error: unknown --also target {tgt!r} (choose from {', '.join(TARGETS)})")
+        jobs.append((tgt, Path(skin_file)))
+    seen_targets = set()
+    for tgt, _ in jobs:
+        if tgt in seen_targets:
+            raise SystemExit(f"error: target {tgt} given twice - each slot takes one skin")
+        seen_targets.add(tgt)
+
     archives_dir = game / "archives"
     base_archive = archives_dir / ARCHIVES[0]
     if not base_archive.exists():
         raise SystemExit(f"error: {base_archive} not found - is that the game folder?")
 
-    if args.female:
-        args.target = "female-a"
-    texture, sex, portrait = TARGETS[args.target]
-    head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
+    replacements = {}
+    slot_lines = []
+    templates = {}
     with Archive.open(base_archive) as a:
-        template = a.read(texture)
-    converted = convert(template, skin, w, head_map, sex, apply_head=not args.no_head)
+        for tgt, skin_path in jobs:
+            texture, sex, portrait = TARGETS[tgt]
+            if texture not in templates:
+                templates[texture] = a.read(texture)
+            skin, w, h = read_png_rgba(skin_path)
+            if (w, h) != (64, 64):
+                raise SystemExit(f"error: {skin_path}: expected a 64x64 modern Java skin, got {w}x{h}. "
+                                 "Old 64x32 skins are not supported yet - download the 64x64 version "
+                                 "from your skin site.")
+            head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
+            replacements[texture] = convert(templates[texture], skin, w, head_map, sex,
+                                            apply_head=not args.no_head)
+            slot_lines.append(f"{tgt}: {skin_path.name}")
+            print(f"converted {skin_path.name} -> {texture} ({portrait})")
 
     out_dir = Path(args.out) if args.out else Path("skin-import")
     files_dir = out_dir / "files" / "archives"
@@ -585,11 +609,13 @@ def main() -> int:
             raise SystemExit(f"error: {src} missing from your game archives")
         with Archive.open(src) as a:
             settings = a.settings()
-            entries = [(n, converted if n == texture else a.read(n)) for n in a.names()]
+            entries = [(n, replacements.get(n, a.read(n))) for n in a.names()]
         dst = files_dir / name
         Archive.create(dst, entries, **settings)
         with Archive.open(dst) as a:
-            assert a.read(texture) == converted, name
+            for entry_name, data in replacements.items():
+                if entry_name in a.names():
+                    assert a.read(entry_name) == data, (name, entry_name)
         files[f"archives/{name}"] = f"files/archives/{name}"
         print(f"  rebuilt {name}")
 
@@ -597,8 +623,8 @@ def main() -> int:
         "id": "skin.java-import",
         "name": args.name,
         "version": "1.0.0",
-        "description": f"Your Minecraft Java skin worn by Jesse ({args.target}): "
-                       "body, face and hair mapped from your skin. Generated "
+        "description": "Java skins worn by Jesse per slot (" + "; ".join(slot_lines) +
+                       "): body, face and hair mapped from your skins. Generated "
                        "locally from your own game files.",
         "api": 1,
         "games": ["minecraft-story-mode:s1"],
@@ -607,7 +633,9 @@ def main() -> int:
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
-          f"launch the game, and pick the {portrait}.")
+          f"launch the game, and pick each appearance.")
+    for tgt in seen_targets:
+        print(f"  {tgt}: pick the {TARGETS[tgt][2]}")
     print("Note: hair comes from your skin's overlay (second) layer - "
           "if your editor shows a hat/hair layer, that's the one.")
     return 0
