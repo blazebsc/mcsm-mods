@@ -11,7 +11,16 @@ Minecraft: Story Mode, without touching game files by hand.
   tick **“Add python.exe to PATH”** during setup. Nothing else to
   install — the converter uses only the Python standard library.
 
+## Easiest: the interactive wizard
+
+Double-click **`skin-wizard.bat`** (or run `python skin_wizard.py`).
+It asks you everything step by step: your skin file(s), game folder,
+which appearance slot each skin goes on (add as many as you like),
+head/face mapping on or off, mod name, and whether to install
+straight into the game's `mods/` folder. No flags to remember.
+
 ## Convert your skin (2 minutes)
+
 
 1. Download your skin as a **64×64 PNG** from your skin site
    (the modern format — old 64×32 skins are not supported yet).

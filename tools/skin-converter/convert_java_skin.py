@@ -540,6 +540,66 @@ def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str, apply
     return tex[:off] + bytes(bgra) + tex[off + ATLAS * ATLAS * 4:]
 
 
+def build_mod(jobs, game: Path, out_dir: Path, name: str, no_head: bool) -> list:
+    """Convert [(target, skin_path), ...] into a mod folder. Returns slot lines."""
+    archives_dir = game / "archives"
+    base_archive = archives_dir / ARCHIVES[0]
+    if not base_archive.exists():
+        raise SystemExit(f"error: {base_archive} not found - is that the game folder?")
+
+    replacements = {}
+    slot_lines = []
+    templates = {}
+    with Archive.open(base_archive) as a:
+        for tgt, skin_path in jobs:
+            texture, sex, portrait = TARGETS[tgt]
+            if texture not in templates:
+                templates[texture] = a.read(texture)
+            skin, w, h = read_png_rgba(skin_path)
+            if (w, h) != (64, 64):
+                raise SystemExit(f"error: {skin_path}: expected a 64x64 modern Java skin, got {w}x{h}. "
+                                 "Old 64x32 skins are not supported yet - download the 64x64 version "
+                                 "from your skin site.")
+            head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
+            replacements[texture] = convert(templates[texture], skin, w, head_map, sex,
+                                            apply_head=not no_head)
+            slot_lines.append(f"{tgt}: {skin_path.name}")
+            print(f"converted {skin_path.name} -> {texture} ({portrait})")
+
+    files_dir = out_dir / "files" / "archives"
+    files_dir.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for arc_name in ARCHIVES:
+        src = archives_dir / arc_name
+        if not src.exists():
+            raise SystemExit(f"error: {src} missing from your game archives")
+        with Archive.open(src) as a:
+            settings = a.settings()
+            entries = [(n, replacements.get(n, a.read(n))) for n in a.names()]
+        dst = files_dir / arc_name
+        Archive.create(dst, entries, **settings)
+        with Archive.open(dst) as a:
+            for entry_name, data in replacements.items():
+                if entry_name in a.names():
+                    assert a.read(entry_name) == data, (arc_name, entry_name)
+        files[f"archives/{arc_name}"] = f"files/archives/{arc_name}"
+        print(f"  rebuilt {arc_name}")
+
+    manifest = {
+        "id": "skin.java-import",
+        "name": name,
+        "version": "1.0.0",
+        "description": "Java skins worn by Jesse per slot (" + "; ".join(slot_lines) +
+                       "): body, face and hair mapped from your skins. Generated "
+                       "locally from your own game files.",
+        "api": 1,
+        "games": ["minecraft-story-mode:s1"],
+        "files": files,
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
+    return slot_lines, files
+
+
 # ---------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -575,62 +635,8 @@ def main() -> int:
             raise SystemExit(f"error: target {tgt} given twice - each slot takes one skin")
         seen_targets.add(tgt)
 
-    archives_dir = game / "archives"
-    base_archive = archives_dir / ARCHIVES[0]
-    if not base_archive.exists():
-        raise SystemExit(f"error: {base_archive} not found - is that the game folder?")
-
-    replacements = {}
-    slot_lines = []
-    templates = {}
-    with Archive.open(base_archive) as a:
-        for tgt, skin_path in jobs:
-            texture, sex, portrait = TARGETS[tgt]
-            if texture not in templates:
-                templates[texture] = a.read(texture)
-            skin, w, h = read_png_rgba(skin_path)
-            if (w, h) != (64, 64):
-                raise SystemExit(f"error: {skin_path}: expected a 64x64 modern Java skin, got {w}x{h}. "
-                                 "Old 64x32 skins are not supported yet - download the 64x64 version "
-                                 "from your skin site.")
-            head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
-            replacements[texture] = convert(templates[texture], skin, w, head_map, sex,
-                                            apply_head=not args.no_head)
-            slot_lines.append(f"{tgt}: {skin_path.name}")
-            print(f"converted {skin_path.name} -> {texture} ({portrait})")
-
     out_dir = Path(args.out) if args.out else Path("skin-import")
-    files_dir = out_dir / "files" / "archives"
-    files_dir.mkdir(parents=True, exist_ok=True)
-    files = {}
-    for name in ARCHIVES:
-        src = archives_dir / name
-        if not src.exists():
-            raise SystemExit(f"error: {src} missing from your game archives")
-        with Archive.open(src) as a:
-            settings = a.settings()
-            entries = [(n, replacements.get(n, a.read(n))) for n in a.names()]
-        dst = files_dir / name
-        Archive.create(dst, entries, **settings)
-        with Archive.open(dst) as a:
-            for entry_name, data in replacements.items():
-                if entry_name in a.names():
-                    assert a.read(entry_name) == data, (name, entry_name)
-        files[f"archives/{name}"] = f"files/archives/{name}"
-        print(f"  rebuilt {name}")
-
-    manifest = {
-        "id": "skin.java-import",
-        "name": args.name,
-        "version": "1.0.0",
-        "description": "Java skins worn by Jesse per slot (" + "; ".join(slot_lines) +
-                       "): body, face and hair mapped from your skins. Generated "
-                       "locally from your own game files.",
-        "api": 1,
-        "games": ["minecraft-story-mode:s1"],
-        "files": files,
-    }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
+    slot_lines, files = build_mod(jobs, game, out_dir, args.name, args.no_head)
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
           f"launch the game, and pick each appearance.")
