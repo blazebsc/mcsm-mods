@@ -26,17 +26,18 @@ def main() -> int:
     for manifest_path in sorted(ROOT.glob("mods/*/manifest.json")):
         m = json.loads(manifest_path.read_text())
         mod_id, version = m["id"], m.get("version", "0.0.0")
-        zip_name = f"{mod_id}-{version}.zip"
+        zip_name = f"{manifest_path.parent.name}-{version}.zip"
         zip_path = ROOT / "dist" / zip_name
         url = sha = None
         if zip_path.exists():
             sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
             if args.repo:
-                tag = f"{args.tag_prefix}{mod_id}/v{version}" if args.tag_prefix else f"{mod_id}/v{version}"
+                tag = f"{mod_id}-v{version}"
                 url = (f"https://github.com/{args.repo}/releases/download/"
                        f"{tag}/{zip_name}")
             elif args.base_url:
                 url = f"{args.base_url.rstrip('/')}/{zip_name}"
+        ts_zip = ROOT / "dist" / "thunderstore" / zip_name.replace(".zip", "-thunderstore.zip")
         entries.append({
             "id": mod_id,
             "name": m.get("name", mod_id),
@@ -49,7 +50,10 @@ def main() -> int:
             "permissions": m.get("permissions", []),
             "source": f"mods/{manifest_path.parent.name}/",
             "zip": zip_name if zip_path.exists() else None,
+            "thunderstore_zip": ts_zip.name if ts_zip.exists() else None,
             "url": url,
+            "thunderstore_url": (f"https://github.com/{args.repo}/releases/download/{mod_id}-v{version}/{ts_zip.name}"
+                                 if args.repo and ts_zip.exists() else None),
             "sha256": sha,
         })
     out = ROOT / "catalog.json"

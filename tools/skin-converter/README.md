@@ -36,12 +36,13 @@ python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
 
 ## Honest limits (v1)
 
-- **Male A slot only** for now (bottom-middle portrait).
+- **A appearances only**: Male A (bottom-middle) by default, Female A
+  (top-middle) with `--female`. B/base slots not mapped yet.
 - **Hair comes from your skin's overlay layer** (the second head box
   in skin editors — the hat/hair layer). If your skin has no overlay
   hair, Jesse keeps his own hair colour there.
-- Mouth-expression variants (talking/scared/etc.) keep Jesse's
-  painted mouth except the default expression.
+- Mouth-expression variants are mapped for Male A (default/scared/
+  happy/none share the texel mapping); Female A maps the default mouth.
 - Your own game files are read from your install; the generated mod
   contains rebuilt archives made from them. Nothing is uploaded.
 

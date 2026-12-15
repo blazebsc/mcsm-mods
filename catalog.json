@@ -13,9 +13,11 @@
       ],
       "permissions": [],
       "source": "mods/config-showcase/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "config-showcase-1.0.0.zip",
+      "thunderstore_zip": "config-showcase-1.0.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/config.showcase-v1.0.0/config-showcase-1.0.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/config.showcase-v1.0.0/config-showcase-1.0.0-thunderstore.zip",
+      "sha256": "606767a8d17d563403924426b55877875e390ff823ca38faeab1e42a0915ed10"
     },
     {
       "id": "counter.lua",
@@ -30,9 +32,11 @@
       ],
       "permissions": [],
       "source": "mods/counter-lua/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "counter-lua-1.0.0.zip",
+      "thunderstore_zip": "counter-lua-1.0.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/counter.lua-v1.0.0/counter-lua-1.0.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/counter.lua-v1.0.0/counter-lua-1.0.0-thunderstore.zip",
+      "sha256": "5c2fd83d9e31cb77163e68ea0a0f855bc7ca927b01e79c6ec7adade1fb213918"
     },
     {
       "id": "hello.lua",
@@ -53,9 +57,11 @@
         "filesystem.write"
       ],
       "source": "mods/hello-lua/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "hello-lua-1.0.0.zip",
+      "thunderstore_zip": "hello-lua-1.0.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/hello.lua-v1.0.0/hello-lua-1.0.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/hello.lua-v1.0.0/hello-lua-1.0.0-thunderstore.zip",
+      "sha256": "1a85757800631033aa75e4f44cf3d97ee7f1a9f453bda3efb618e643643ee41f"
     },
     {
       "id": "menu.theme",
@@ -70,9 +76,11 @@
       ],
       "permissions": [],
       "source": "mods/menu-theme/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "menu-theme-1.0.0.zip",
+      "thunderstore_zip": "menu-theme-1.0.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/menu.theme-v1.0.0/menu-theme-1.0.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/menu.theme-v1.0.0/menu-theme-1.0.0-thunderstore.zip",
+      "sha256": "e0ed076b070f349d3a4bdf89c1f8f31e3a4518aa8876ea201d86636a8205a4c2"
     },
     {
       "id": "mixed.demo",
@@ -87,9 +95,11 @@
       ],
       "permissions": [],
       "source": "mods/mixed-demo/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "mixed-demo-1.0.0.zip",
+      "thunderstore_zip": "mixed-demo-1.0.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/mixed.demo-v1.0.0/mixed-demo-1.0.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/mixed.demo-v1.0.0/mixed-demo-1.0.0-thunderstore.zip",
+      "sha256": "90f229441fa1113980129429b74934b077cb27ccfc2d0a1c02a250b59ee49edd"
     },
     {
       "id": "skip.title",
@@ -104,9 +114,11 @@
       ],
       "permissions": [],
       "source": "mods/skip-intro/",
-      "zip": null,
-      "url": null,
-      "sha256": null
+      "zip": "skip-intro-4.1.0.zip",
+      "thunderstore_zip": "skip-intro-4.1.0-thunderstore.zip",
+      "url": "https://github.com/blazebsc/mcsm-mods/releases/download/skip.title-v4.1.0/skip-intro-4.1.0.zip",
+      "thunderstore_url": "https://github.com/blazebsc/mcsm-mods/releases/download/skip.title-v4.1.0/skip-intro-4.1.0-thunderstore.zip",
+      "sha256": "fe83dc049845d95ca8e40769ed5fa6f418309aedb9d77192cc84cf996d4ae805"
     }
   ]
 }

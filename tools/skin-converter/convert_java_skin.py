@@ -14,9 +14,9 @@ Requirements: Python 3.10+ standard library only (the .ttarch2
 reader/writer is vendored next to this script: mcsm-sdk, MIT).
 
 Head/face/hair are mapped too (UV-derived table below): base layer
-for skin/eyes/mouth, overlay layer for hair. Known limits: Male A
-only; mouth-expression meshes other than the default keep Jesse's
-painting; Female appearances not mapped yet.
+for skin/eyes/mouth, overlay layer for hair. Known limits: A
+appearances only (male/female); mouth variants beyond the shipped
+male set keep Jesse's painting.
 """
 import argparse
 import base64
@@ -29,8 +29,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "mcsm-sdk"))
 from mcsm import Archive  # noqa: E402  (vendored, MIT)
 
-TEXTURE = "skM1_jesseMaleA.d3dtx"
-HDR = 270  # .d3dtx header bytes before raw 128x128 BGRA pixels
+TEXTURES = {"male": "skM1_jesseMaleA.d3dtx", "female": "skM1_jesseFemaleA.d3dtx"}
+
+
+def pixel_offset(tex: bytes) -> int:
+    """Pixel data starts at u32@4 + 92 in every Jesse skin texture
+    (MaleA 270, FemaleA 272, MaleB 266 — verified per texture)."""
+    return struct.unpack_from("<I", tex, 4)[0] + 92
 ATLAS = 128
 FILL = (101, 96, 92)  # semantic RGB of the atlas background filler
 
@@ -76,51 +81,110 @@ HEAD_MAP_B64 = (
     "FiIKARciCQEYIggBQiIwA0MiMQNEIjIDRSIzA0YiMwNHIjQDSCI1A0kiNgNKIjcDTCIoDE0iKQxO"
     "IioMTyIrDFAiLAxRIiwMUiItDFMiLgxUIi8LViIrAFciKwFYIisCWSIrA1oiKwRbIisFXCIrBl0i"
     "KwdeIisHhCIVA4UiFQSGIhUFhyIVBogiFQeJIhoPiiIaDosiGg2MIhoMjSIaC44iGgqPIhoJkCIa"
-    "CJEiDwKSIg4CkyINApQiDAKVIgsCliIKApciCQKYIggCwiIwBMMiMQTEIjIExSIzBMYiMwTHIjQE"
-    "yCI1BMkiNgTKIjcEzCIoDM0iKQzOIioMzyIrDNAiLAzRIiwM0iItDNMiLgzUIi8M1iIrANciKwHY"
-    "IisC2SIrA9oiKwTbIisF3CIrBt0iKwfeIisHBCMUAwUjFAQGIxQFByMUBggjFAcJIxsPCiMbDgsj"
-    "Gw0MIxsMDSMbCw4jGwoPIxsJECMbCBEjDwMSIw4DEyMNAxQjDAMVIwsDFiMKAxcjCQMYIwgDQiMw"
-    "BUMjMQVEIzIFRSMzBUYjMwVHIzQFSCM1BUkjNgVKIzcFTCMoDU0jKQ1OIyoNTyMrDVAjKw1RIywN"
-    "UiMtDVMjLg1UIy8NViMsAFcjLAFYIywCWSMsA1ojLARbIywFXCMsBl0jLAdeIywHhCMTA4UjEwSG"
-    "IxMFhyMTBogjEweJIxwPiiMcDosjHA2MIxwMjSMcC44jHAqPIxwJkCMcCJEjDwSSIw4EkyMNBJQj"
-    "DASVIwsEliMKBJcjCQSYIwgEwiMwBsMjMQbEIzIGxSMzBsYjMwbHIzQGyCM1BskjNgbKIzcGzCMo"
-    "Ds0jKQ7OIyoOzyMrDtAjKw7RIywO0iMtDtMjLg7UIy8O1iMtANcjLQHYIy0C2SMtA9ojLQTbIy0F"
-    "3CMtBt0jLQfeIy0HBCQSAwUkEgQGJBIFByQSBggkEgcJJB0PCiQdDgskHQ0MJB0MDSQdCw4kHQoP"
-    "JB0JECQdCBEkDwUSJA4FEyQNBRQkDAUVJAsFFiQKBRckCQUYJAgFQiQwB0MkMQdEJDIHRSQzB0Yk"
-    "MwdHJDQHSCQ1B0kkNgdKJDcHTCQoD00kKQ9OJCoPTyQrD1AkKw9RJCwPUiQtD1MkLg9UJC8PViQu"
-    "AFckLgFYJC4CWSQuA1okLgRbJC4FXCQuBl0kLgdeJC4HhCQRA4UkEQSGJBEFhyQRBogkEQeJJB4P"
-    "iiQeDoskHg2MJB4MjSQeC44kHgqPJB4JkCQeCJEkDwaSJA4GkyQNBpQkDAaVJAsGliQKBpckCQaY"
-    "JAgG1iQvANckLwHYJC8C2SQvA9okLwTbJC8F3CQvBt0kLwfeJC8HBCUQAwUlEAQGJRAFByUQBggl"
-    "EAcJJR8PCiUfDgslHw0MJR8MDSUfCw4lHwoPJR8JECUfCBElDwcSJQ4HEyUNBxQlDAcVJQsHFiUK"
-    "BxclCQcYJQgHRSUwCEYlMQhHJTIISCUzCEklNAhKJTUISyU2CEwlNwhPJToIUCU7CFElOwhSJTwI"
-    "UyU9CFQlPghVJT8IViUgCFclIQhYJSIIWSUjCFolJAhbJSUIXCUmCF0lJwiJJQAIiiUBCIslAgiM"
-    "JQMIjSUECI4lBQiPJQYIkCUHCJElCAiSJQkIkyUKCJQlCwiVJQwIliUNCJclDgiYJQ8ImSUQCJol"
-    "EQibJRIInCUTCJ0lFAieJRUInyUWCKAlFwilJQkLqCUNC8UlMAnGJTEJxyUyCcglMwnJJTQJyiU1"
-    "CcslNgnMJTcJzSU4Cc4lOQnPJToJ0CU7CdElOwnSJTwJ0yU9CdQlPgnVJT8J1iUgCdclIQnYJSIJ"
-    "2SUjCdolJAnbJSUJ3CUmCd0lJwkJJgAJCiYBCQsmAgkMJgMJDSYECQ4mBQkPJgYJECYHCREmCAkS"
-    "JgkJEyYKCRQmCwkVJgwJFiYNCRcmDgkYJg8JGSYQCRomEQkbJhIJHCYTCR0mFAkeJhUJHyYWCSAm"
-    "FwlFJjAKRiYxCkcmMgpIJjMKSSY0CkomNQpLJjYKTCY3Ck0mOApOJjkKTyYnC1AmMAtRJjsKUiY8"
-    "ClMmPQpUJj4KVSY/ClYmIApXJiEKWCYiClkmIwpaJiQKWyYlClwmJgpdJicKiSYACoomAQqLJgIK"
-    "jCYDCo0mBAqOJgUKjyYGCpAmBwqRJggKlCYLCpUmDAqYJg8KmSYQCpomEQqbJhIKnCYTCp0mFAqe"
-    "JhUKnyYWCqAmFwqmJgsOpyYMDsUmMAvGJjELxyYyC8gmMwvJJjQLyiY1C8smNgvMJjcLzSY4C84m"
-    "OQvPJicL0CYwDNEmJwrSJjwL0yY9C9QmPgvVJj8L1iYgC9cmIQvYJiIL2SYjC9omJAvbJiUL3CYm"
-    "C90mJwsJJwALCicBCwsnAgsMJwMLDScECw4nBQsPJwYLECcHCxEnCAsUJwsLFScMCxgnDwsZJxAL"
-    "GicRCxsnEgscJxMLHScUCx4nFQsfJxYLICcXC0UnMAtIJzMMSSc0C0onNQtLJzYLTCc3C00nOAtO"
-    "JzkLTyc6C1AnOwtRJycKUic4DFMnPQxUJz4MVSc/DFYnIAxXJyEMWCciDFknIwxaJyQMXScnDIkn"
-    "AAyKJwEMiycCDIwnAwyNJwQMjicFDI8nBgyQJwcMkScIDJInCQyTJwoMlCcLDJUnDAyWJw0MlycO"
-    "DJgnDwyZJxAMmicRDJsnEgycJxMMnScUDJ4nFQyfJxYMoCcXDMgnMwzJJzQMyic1DMsnNgzMJzcM"
-    "zSc4DM4nOQzPJzAK0CcwCtEnPAzSJz8M0yc9DNQnPgzVJz8M1icgDNcnIQzYJyIM2ScjDNonJAwJ"
-    "KAANCigBDQsoAg0MKAMNDSgEDQ4oDQ0PKA4NECgPDREoCA0SKAkNEygKDRQoCw0VKAwNFigNDRco"
-    "Dg0YKA8NGSgIDRooCQ0bKAoNHCgTDR0oFA0eKBUNHygWDSAoFw1IKDMNSSg0DUooNQ1LKDYNTCg3"
-    "DU0oOA1OKDkNTyg6DVAoOw1RKDwNUig8DVMoPQ1UKD4NVSg/DVYoIA1XKCENWCgiDVkoIw1aKCQN"
-    "iSgADoooAQ6LKAIOjCgDDo0oBA6OKA0OjygODpAoDw6RKAgOkigJDpMoCg6UKAsOlSgMDpYoDQ6X"
-    "KA4OmCgPDpkoCA6aKAkOmygKDpwoEw6dKBQOnigVDp8oFg6gKBcOyCgzDskoNA7KKDUOyyg2Dswo"
-    "Nw7NKDgOzig5Ds8oOg7QKDsO0Sg8DtIoPA7TKD0O1Cg+DtUoPw7WKCAO1yghDtgoIg7ZKCMO2igk"
-    "DgkpAA8KKQEPCykCDwwpAw8NKQQPDikNDw8pDg8QKQ8PESkIDxIpCQ8TKQoPFCkLDxUpDA8WKQ0P"
-    "FykODxgpDw8ZKQgPGikJDxspCg8cKRMPHSkUDx4pFQ8fKRYPICkXD0opNQ9LKTYPTCk3D00pOA9O"
-    "KTkPTyk6D1ApOw9RKTwPUik8D1MpPQ9UKT4PVSk/D1YpIA9XKSEPWCkiD5EpCAiSKQkIkykKCJQp"
-    "CwiVKQwIlikNCJcpDgiYKQ8IESoICRIqCQkTKgoJFCoLCRUqDAkWKg0JFyoOCRgqDwmBKg0IgioK"
-    "D4MqCAqEKg8KkSoICpIqCQqTKgoKlCoLCpUqDAqWKg0KlyoOCpgqDwoBKw4IAisJDwMrCAoEKw8K"
+    "CJEiDwKSIg4CkyINApQiDAKVIgsCliIKApciCQKYIggCnSIODZ4iCgmfIgsJoCIMCaEiDQmiIgkN"
+    "wiIwBMMiMQTEIjIExSIzBMYiMwTHIjQEyCI1BMkiNgTKIjcEzCIoDM0iKQzOIioMzyIrDNAiLAzR"
+    "IiwM0iItDNMiLgzUIi8M1iIrANciKwHYIisC2SIrA9oiKwTbIisF3CIrBt0iKwfeIisHBCMUAwUj"
+    "FAQGIxQFByMUBggjFAcJIxsPCiMbDgsjGw0MIxsMDSMbCw4jGwoPIxsJECMbCBEjDwMSIw4DEyMN"
+    "AxQjDAMVIwsDFiMKAxcjCQMYIwgDHiMNDR8jDA0gIwsNISMKDUIjMAVDIzEFRCMyBUUjMwVGIzMF"
+    "RyM0BUgjNQVJIzYFSiM3BUwjKA1NIykNTiMqDU8jKw1QIysNUSMsDVIjLQ1TIy4NVCMvDVYjLABX"
+    "IywBWCMsAlkjLANaIywEWyMsBVwjLAZdIywHXiMsB4QjEwOFIxMEhiMTBYcjEwaIIxMHiSMcD4oj"
+    "HA6LIxwNjCMcDI0jHAuOIxwKjyMcCZAjHAiRIw8EkiMOBJMjDQSUIwwElSMLBJYjCgSXIwkEmCMI"
+    "BJ4jDQ6fIwwOoCMLDqEjCg7CIzAGwyMxBsQjMgbFIzMGxiMzBscjNAbIIzUGySM2BsojNwbMIygO"
+    "zSMpDs4jKg7PIysO0CMrDtEjLA7SIy0O0yMuDtQjLw7WIy0A1yMtAdgjLQLZIy0D2iMtBNsjLQXc"
+    "Iy0G3SMtB94jLQcEJBIDBSQSBAYkEgUHJBIGCCQSBwkkHQ8KJB0OCyQdDQwkHQwNJB0LDiQdCg8k"
+    "HQkQJB0IESQPBRIkDgUTJA0FFCQMBRUkCwUWJAoFFyQJBRgkCAUeJAoNHyQLDSAkDA0hJA0NQiQw"
+    "B0MkMQdEJDIHRSQzB0YkMwdHJDQHSCQ1B0kkNgdKJDcHTCQoD00kKQ9OJCoPTyQrD1AkKw9RJCwP"
+    "UiQtD1MkLg9UJC8PViQuAFckLgFYJC4CWSQuA1okLgRbJC4FXCQuBl0kLgdeJC4HhCQRA4UkEQSG"
+    "JBEFhyQRBogkEQeJJB4PiiQeDoskHg2MJB4MjSQeC44kHgqPJB4JkCQeCJEkDwaSJA4GkyQNBpQk"
+    "DAaVJAsGliQKBpckCQaYJAgG1iQvANckLwHYJC8C2SQvA9okLwTbJC8F3CQvBt0kLwfeJC8HBCUQ"
+    "AwUlEAQGJRAFByUQBgglEAcJJR8PCiUfDgslHw0MJR8MDSUfCw4lHwoPJR8JECUfCBElDwcSJQ4H"
+    "EyUNBxQlDAcVJQsHFiUKBxclCQcYJQgHRSUwCEYlMQhHJTIISCUzCEklNAhKJTUISyU2CEwlNwhP"
+    "JToIUCU7CFElOwhSJTwIUyU9CFQlPghVJT8IViUgCFclIQhYJSIIWSUjCFolJAhbJSUIXCUmCF0l"
+    "JwiJJQAIiiUBCIslAgiMJQMIjSUECI4lBQiPJQYIkCUHCJElCAiSJQkIkyUKCJQlCwiVJQwIliUN"
+    "CJclDgiYJQ8ImSUQCJolEQibJRIInCUTCJ0lFAieJRUInyUWCKAlFwilJQkLqCUNC8UlMAnGJTEJ"
+    "xyUyCcglMwnJJTQJyiU1CcslNgnMJTcJzSU4Cc4lOQnPJToJ0CU7CdElOwnSJTwJ0yU9CdQlPgnV"
+    "JT8J1iUgCdclIQnYJSIJ2SUjCdolJAnbJSUJ3CUmCd0lJwkJJgAJCiYBCQsmAgkMJgMJDSYECQ4m"
+    "BQkPJgYJECYHCREmCAkSJgkJEyYKCRQmCwkVJgwJFiYNCRcmDgkYJg8JGSYQCRomEQkbJhIJHCYT"
+    "CR0mFAkeJhUJHyYWCSAmFwlFJjAKRiYxCkcmMgpIJjMKSSY0CkomNQpLJjYKTCY3Ck0mOApOJjkK"
+    "TyYnC1AmMAtRJjsKUiY8ClMmPQpUJj4KVSY/ClYmIApXJiEKWCYiClkmIwpaJiQKWyYlClwmJgpd"
+    "JicKiSYACoomAQqLJgIKjCYDCo0mBAqOJgUKjyYGCpAmBwqRJggKlCYLCpUmDAqYJg8KmSYQCpom"
+    "EQqbJhIKnCYTCp0mFAqeJhUKnyYWCqAmFwqmJgsOpyYMDsUmMAvGJjELxyYyC8gmMwvJJjQLyiY1"
+    "C8smNgvMJjcLzSY4C84mOQvPJicL0CYwDNEmJwrSJjwL0yY9C9QmPgvVJj8L1iYgC9cmIQvYJiIL"
+    "2SYjC9omJAvbJiUL3CYmC90mJwsJJwALCicBCwsnAgsMJwMLDScECw4nBQsPJwYLECcHCxEnCAsU"
+    "JwsLFScMCxgnDwsZJxALGicRCxsnEgscJxMLHScUCx4nFQsfJxYLICcXC0UnMAtIJzMMSSc0C0on"
+    "NQtLJzYLTCc3C00nOAtOJzkLTyc6C1AnOwtRJycKUic4DFMnPQxUJz4MVSc/DFYnIAxXJyEMWCci"
+    "DFknIwxaJyQMXScnDIQnDQ6JJwAMiicBDIsnAgyMJwMMjScEDI4nBQyPJwYMkCcHDJEnCAySJwkM"
+    "kycKDJQnCwyVJwwMlicNDJcnDgyYJw8MmScQDJonEQybJxIMnCcTDJ0nFAyeJxUMnycWDKAnFwyl"
+    "Jw4OpicMDqcnCw6oJwkOyCczDMknNAzKJzUMyyc2DMwnNwzNJzgMzic5DM8nMArQJzAK0Sc8DNIn"
+    "PwzTJz0M1Cc+DNUnPwzWJyAM1ychDNgnIgzZJyMM2ickDAIoCgkEKAsOCSgADQooAQ0LKAINDCgD"
+    "DQ0oBA0OKA0NDygODRAoDw0RKAgNEigJDRMoCg0UKAsNFSgMDRYoDQ0XKA4NGCgPDRkoCA0aKAkN"
+    "GygKDRwoEw0dKBQNHigVDR8oFg0gKBcNJigMDicoCw5IKDMNSSg0DUooNQ1LKDYNTCg3DU0oOA1O"
+    "KDkNTyg6DVAoOw1RKDwNUig8DVMoPQ1UKD4NVSg/DVYoIA1XKCENWCgiDVkoIw1aKCQNgigMCYko"
+    "AA6KKAEOiygCDowoAw6NKAQOjigNDo8oDg6QKA8OkSgIDpIoCQ6TKAoOlCgLDpUoDA6WKA0OlygO"
+    "DpgoDw6ZKAgOmigJDpsoCg6cKBMOnSgUDp4oFQ6fKBYOoCgXDqYoCw6nKAwOyCgzDskoNA7KKDUO"
+    "yyg2DswoNw7NKDgOzig5Ds8oOg7QKDsO0Sg8DtIoPA7TKD0O1Cg+DtUoPw7WKCAO1yghDtgoIg7Z"
+    "KCMO2igkDgIpDQkJKQAPCikBDwspAg8MKQMPDSkEDw4pDQ8PKQ4PECkPDxEpCA8SKQkPEykKDxQp"
+    "Cw8VKQwPFikNDxcpDg8YKQ8PGSkIDxopCQ8bKQoPHCkTDx0pFA8eKRUPHykWDyApFw8mKQsJJykM"
+    "CUopNQ9LKTYPTCk3D00pOA9OKTkPTyk6D1ApOw9RKTwPUik8D1MpPQ9UKT4PVSk/D1YpIA9XKSEP"
+    "WCkiD5EpCAiSKQkIkykKCJQpCwiVKQwIlikNCJcpDgiYKQ8IESoICRIqCQkTKgoJFCoLCRUqDAkW"
+    "Kg0JFyoOCRgqDwmBKg0IgioKD4MqCAqEKg8KkSoICpIqCQqTKgoKlCoLCpUqDAqWKg0KlyoOCpgq"
+    "DwoBKw4IAisJDwMrCAoEKw8KESsICRIrCQkTKwoJFCsLCRUrDAkWKw0JFysOCRgrDwmRKwgKkisJ"
+    "CpMrCgqUKwsKlSsMCpYrDQqXKw4KmCsPCg=="
+)
+
+FEMALE_HEAD_MAP_B64 = (
+    "TB84CE0fOQhOHzoITx87CFAfPAhRHz0IUh8/CFMfLgdUHy8HVR8vB2wfKAdtHykHbh8qB28fKwdw"
+    "HywHcR8tB3IfLgfMHzgJzR83CM4fNgjPHzUI0B80CNEfNAjSHzMI0x8yCNQfMQjVHzAI7B8oBu0f"
+    "KQbuHyoG7x8rBvAfLAbxHy0G8h8uBkwgOApNIDkKTiA6Ck8gOwpQIDwKUSA+ClIgPwpUIC8FVSAv"
+    "BWwgKAVtICkFbiAqBW8gKwVwICwFcSAtBXIgLgXMIDgKzSA5Cs4gOgrPIDsK0CA8CtEgPgrSID8K"
+    "1CAvBdUgLwXsICgE7SApBO4gKgTvICsE8CAsBPEgLQTyIC4ETCE4C00hOQtOIToLTyE7C1AhPAtR"
+    "IT4LUiE/C1QhLwRVIS8EVyENClghDgpbIQkKXCEKCmwhKANtISkDbiEqA28hKwNwISwDcSEtA3Ih"
+    "LgOEIRcDhSEXBIYhFwWHIRcGiCEXB4khGA+KIRgOiyEYDYwhGAyNIRgLjiEYCo8hGAmQIRgIkSEP"
+    "AJIhDgCTIQ0AlCEMAJUhCwCWIQoAlyEJAJghCADMITgLzSE5DM4hOgzPITsM0CE8DNEhPgzSIT8M"
+    "1CEvA9UhLwPsISgC7SEpAu4hKgLvISsC8CEsAvEhLQLyIS4CBCIWAwUiFgQGIhYFByIWBggiFgcJ"
+    "IhkPCiIZDgsiGQ0MIhkMDSIZCw4iGQoPIhkJECIZCBEiDwESIg4BEyINARQiDAEVIgsBFiIKARci"
+    "CQEYIggBTCI4DE0iOQxOIjoMTyI7DFAiPAxRIj4MUiI/DFQiLwJVIi8CbCIoAm0iKQJuIioCbyIr"
+    "AnAiLAJxIi0CciIuAoQiFQOFIhUEhiIVBYciFQaIIhUHiSIaD4oiGg6LIhoNjCIaDI0iGguOIhoK"
+    "jyIaCZAiGgiRIg8CkiIOApMiDQKUIgwClSILApYiCgKXIgkCmCIIAswiOA3NIjkNziI6Dc8iOw3Q"
+    "IjwN0SI+DdIiPw3UIi8B1SIvAewiKAHtIikB7iIqAe8iKwHwIiwB8SItAfIiLgEEIxQDBSMUBAYj"
+    "FAUHIxQGCCMUBwkjGw8KIxsOCyMbDQwjGwwNIxsLDiMbCg8jGwkQIxsIESMPAxIjDgMTIw0DFCMM"
+    "AxUjCwMWIwoDFyMJAxgjCANMIzgNTSM5DU4jOg1PIzsNUCM8DVEjPg1SIz8NUyMuAFQjLwBVIy8A"
+    "bCMoAG0jKQBuIyoAbyMrAHAjLABxIy0AhCMTA4UjEwSGIxMFhyMTBogjEweJIxwPiiMcDosjHA2M"
+    "IxwMjSMcC44jHAqPIxwJkCMcCJEjDwSSIw4EkyMNBJQjDASVIwsEliMKBJcjCQSYIwgEzCM4Ds0j"
+    "OQ7OIzoOzyM7DtAjPA7RIz4O0iM/DtMjLgDUIy8A1SMvAAQkEgMFJBIEBiQSBQckEgYIJBIHCSQd"
+    "DwokHQ4LJB0NDCQdDA0kHQsOJB0KDyQdCRAkHQgRJA8FEiQOBRMkDQUUJAwFFSQLBRYkCgUXJAkF"
+    "GCQIBUwkOA9NJDkPTiQ6D08kOw9QJDwPUSQ+D1IkPw+EJBEDhSQRBIYkEQWHJBEGiCQRB4kkHg+K"
+    "JB4OiyQeDYwkHgyNJB4LjiQeCo8kHgmQJB4IkSQPBpIkDgaTJA0GlCQMBpUkCwaWJAoGlyQJBpgk"
+    "CAbOJDoPzyQ7D9AkPA/RJD4PBCUQAwUlEAQGJRAFByUQBgglEAcJJR8PCiUfDgslHw0MJR8MDSUf"
+    "Cw4lHwoPJR8JECUfCBElDwcSJQ4HEyUNBxQlDAcVJQsHFiUKBxclCQcYJQgHiSUACIolAQiLJQII"
+    "jCUDCI0lBAiOJQUIjyUGCJAlBwiRJQgIkiUJCJMlCgiUJQsIlSUMCJYlDQiXJQ4ImCUPCJklEAia"
+    "JREImyUSCJwlEwidJRQIniUVCJ8lFgigJRcIpSUJC6glDQvHJSgIyCUpCMslIAjMJSEIzSUiCM4l"
+    "IwjPJSQI0CUwCNElMQjSJTII0yUzCNQlNAjVJTQI1iU1CNclNgjYJTcI2SUsCNolLQjbJS4I3CUv"
+    "CN0lLwgJJgAJCiYBCQsmAgkMJgMJDSYECQ4mBQkPJgYJECYHCREmCAkSJgkJEyYKCRQmCwkVJgwJ"
+    "FiYNCRcmDgkYJg8JGSYQCRomEQkbJhIJHCYTCR0mFAkeJhUJHyYWCSAmFwlHJigJSCYpCUsmIAlM"
+    "JiEJTSYiCU4mIwlPJiQJUCYwCVEmMQlSJjIJUyYzCVQmNAlVJjQJViY1CVcmNglYJjcJWSYsCVom"
+    "LQlbJi4JXCYvCV0mLwlpJioIaiYrCGsmLAhsJi0IbSYuCG4mLwiJJgAKiiYBCosmAgqMJgMKjSYE"
+    "Co4mBQqPJgYKkCYHCpEmCAqUJgsKlSYMCpgmDwqZJhAKmiYRCpsmEgqcJhMKnSYUCp4mFQqfJhYK"
+    "oCYXCqUmCg6mJgsOpyYMDqgmDQ7HJigKyCYpCssmIArMJiEKzSYiCs4mIwrPJiQK0CYwCtEmMQrS"
+    "JjIK0yYzCtQmNArVJjQK1iY1CtcmNgrYJjcK3CYvCt0mLwrpJioI6iYrCO4mLwgJJwALCicBCwsn"
+    "AgsMJwMLDScECw4nBQsPJwYLECcHCxEnCAsUJwsLFScMCxgnDwsZJxALGicRCxsnEgscJxMLHScU"
+    "Cx4nFQsfJxYLICcXCyUnDA4mJwwOJycLDignCw5HJygKSCcpCksnIApMJyEKTSciCk4nIwpPJyQK"
+    "UCcwClEnMQpSJzIKUyczClQnNApVJzQKVic1ClcnNgpYJzcKXCcvCl0nLwqJJwAMiicBDIsnAgyM"
+    "JwMMjScEDI4nBQyPJwYMkCcHDJEnCAySJwkMkycKDJQnCwyVJwwMlicNDJcnDgyYJw8MmScQDJon"
+    "EQybJxIMnCcTDJ0nFAyeJxUMnycWDKAnFwzLJyALzCchC80nIgvOJyMLzyckC9AnJAvRJzEL0icy"
+    "C9MnMwvUJzQL1Sc0C9YnNQvXJzYL2Cc3CwkoAA0KKAENCygCDQwoAw0NKAQNDigNDQ8oDg0QKA8N"
+    "ESgIDRIoCQ0TKAoNFCgLDRUoDA0WKA0NFygODRgoDw0ZKAgNGigJDRsoCg0cKBMNHSgUDR4oFQ0f"
+    "KBYNICgXDUsoIAxMKCELTSgiC04oIwtPKCQLUCgkC1EoMQtSKDILUygzC1QoNAtVKDQLVig1C1co"
+    "NgtYKDcLiSgADoooAQ6LKAIOjCgDDo0oBA6OKA0OjygODpAoDw6RKAgOkigJDpMoCg6WKA0OlygO"
+    "DpgoDw6ZKAgOmigJDpsoCg6cKBMOnSgUDp4oFQ6fKBYOoCgXDssoIAzMKCEMzSgiDM4oIwzPKCQM"
+    "0CgkDNEoMQzSKDIM0ygzDNQoNAzVKDQM1ig1DNcoNgzYKDcMCSkADwopAQ8LKQIPDCkDDw0pBA8O"
+    "KQ0PDykODxApDw8RKQgPEikJDxMpCg8UKQsPFSkMDxYpDQ8XKQ4PGCkPDxkpCA8aKQkPGykKDxwp"
+    "Ew8dKRQPHikVDx8pFg8gKRcPSykgDUwpIQ1NKSINTikjDU8pJA1QKSQNUSkxDVIpMg1TKTMNVCk0"
+    "DVUpNA1WKTUNVyk2DVgpNw2EKQsHkSkICJIpCQiTKQoIlCkLCJUpDAiWKQ0IlykOCJgpDwjLKSAN"
+    "zCkhDc0pIg3OKSMNzykkDdApJA3RKSUN0ikyDdMpMw3UKTQN1Sk0DdYpNQ3XKTYN2Ck3DREqCAkS"
+    "KgkJEyoKCRQqCwkVKgwJFioNCRcqDgkYKg8JSyogDkwqIQ5NKiIOVio1DlcqNg5YKjcOgSoJCJEq"
+    "CAqSKgkKkyoKCpQqCwqVKgwKlioNCpcqDgqYKg8KyyogD9cqNg/YKjcPASsJCIErCgiCKwgKoCsL"
+    "DKErDAwgLAsMISwMDA=="
 )
 
 # ---------------------------------------------------------------- PNG decode
@@ -217,7 +281,8 @@ def read_png_rgba(path: Path) -> tuple[bytes, int, int]:
 # ---------------------------------------------------------------- conversion
 def semantic_pixels(tex: bytes) -> list[tuple[int, int, int]]:
     """BGRA bytes -> semantic RGB tuples (original alpha kept aside)."""
-    px = tex[HDR:]
+    off = pixel_offset(tex)
+    px = tex[off:off + ATLAS * ATLAS * 4]
     return [(px[i + 2], px[i + 1], px[i]) for i in range(0, len(px), 4)]
 
 
@@ -248,7 +313,7 @@ def find_components(sem: list[tuple[int, int, int]]):
     return comps
 
 
-def convert(tex: bytes, skin: bytes, sw: int) -> bytes:
+def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str) -> bytes:
     sem = semantic_pixels(tex)
     comps = find_components(sem)
 
@@ -257,7 +322,7 @@ def convert(tex: bytes, skin: bytes, sw: int) -> bytes:
             if ax == ox and ay == oy:
                 return pts, ax, ay, bx, by
         raise SystemExit(f"error: atlas region at ({ox},{oy}) not found - "
-                         "is this the Male A texture from an unmodified game archive?")
+                         "is this a Jesse A texture from an unmodified game archive?")
 
     out = list(sem)
     for (ox, oy), (sx, sy, swd, sh), flip in JOBS:
@@ -274,19 +339,20 @@ def convert(tex: bytes, skin: bytes, sw: int) -> bytes:
             out[y * ATLAS + x] = (skin[si], skin[si + 1], skin[si + 2])
 
     # head/face/hair via the UV-derived pixel map
-    raw = base64.b64decode(HEAD_MAP_B64)
+    raw = base64.b64decode(head_map_b64)
     for i in range(0, len(raw), 4):
         atlas_idx, jx, jy = struct.unpack_from("<HBB", raw, i)
         si = (jy * sw + jx) * 4
         if skin[si + 3] >= 128:
             out[atlas_idx] = (skin[si], skin[si + 1], skin[si + 2])
 
-    px = tex[HDR:]
+    off = pixel_offset(tex)
+    px = tex[off:off + ATLAS * ATLAS * 4]
     bgra = bytearray(len(px))
     for n, (r, g, b) in enumerate(out):
         o = n * 4
         bgra[o], bgra[o + 1], bgra[o + 2], bgra[o + 3] = b, g, r, px[o + 3]
-    return tex[:HDR] + bytes(bgra)
+    return tex[:off] + bytes(bgra) + tex[off + ATLAS * ATLAS * 4:]
 
 
 # ---------------------------------------------------------------- main
@@ -297,6 +363,8 @@ def main() -> int:
                                      "(the one containing archives/ and MinecraftStoryMode.exe)")
     ap.add_argument("--out", default=None, help="output mod folder (default: ./skin-import)")
     ap.add_argument("--name", default="My Java Skin", help="display name in the Mods menu")
+    ap.add_argument("--female", action="store_true",
+                    help="apply to the Female A appearance (top-middle portrait) instead of Male A")
     args = ap.parse_args()
 
     skin_path, game = Path(args.skin), Path(args.game_dir)
@@ -310,9 +378,11 @@ def main() -> int:
     if not base_archive.exists():
         raise SystemExit(f"error: {base_archive} not found - is that the game folder?")
 
+    texture = TEXTURES["female" if args.female else "male"]
+    head_map = FEMALE_HEAD_MAP_B64 if args.female else HEAD_MAP_B64
     with Archive.open(base_archive) as a:
-        template = a.read(TEXTURE)
-    converted = convert(template, skin, w)
+        template = a.read(texture)
+    converted = convert(template, skin, w, head_map)
 
     out_dir = Path(args.out) if args.out else Path("skin-import")
     files_dir = out_dir / "files" / "archives"
@@ -324,11 +394,11 @@ def main() -> int:
             raise SystemExit(f"error: {src} missing from your game archives")
         with Archive.open(src) as a:
             settings = a.settings()
-            entries = [(n, converted if n == TEXTURE else a.read(n)) for n in a.names()]
+            entries = [(n, converted if n == texture else a.read(n)) for n in a.names()]
         dst = files_dir / name
         Archive.create(dst, entries, **settings)
         with Archive.open(dst) as a:
-            assert a.read(TEXTURE) == converted, name
+            assert a.read(texture) == converted, name
         files[f"archives/{name}"] = f"files/archives/{name}"
         print(f"  rebuilt {name}")
 
@@ -336,7 +406,8 @@ def main() -> int:
         "id": "skin.java-import",
         "name": args.name,
         "version": "1.0.0",
-        "description": "Your Minecraft Java skin worn by Jesse (Male A): "
+        "description": "Your Minecraft Java skin worn by Jesse "
+                       f"({'Female' if args.female else 'Male'} A): "
                        "body, face and hair mapped from your skin. Generated "
                        "locally from your own game files.",
         "api": 1,
@@ -345,8 +416,9 @@ def main() -> int:
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
+    portrait = "top-middle portrait (Female A)" if args.female else "bottom-middle portrait (Male A)"
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
-          "launch the game, and pick the bottom-middle portrait (Male A).")
+          f"launch the game, and pick the {portrait}.")
     print("Note: hair comes from your skin's overlay (second) layer - "
           "if your editor shows a hat/hair layer, that's the one.")
     return 0
