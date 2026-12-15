@@ -511,7 +511,7 @@ def semantic_pixels(tex: bytes) -> list[tuple[int, int, int]]:
     return [(px[i + 2], px[i + 1], px[i]) for i in range(0, len(px), 4)]
 
 
-def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str) -> bytes:
+def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str, apply_head: bool = True) -> bytes:
     sem = semantic_pixels(tex)
 
     out = list(sem)
@@ -524,7 +524,7 @@ def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str) -> by
             out[atlas_idx] = (skin[si], skin[si + 1], skin[si + 2])
 
     # head/face/hair via the UV-derived pixel map
-    raw = base64.b64decode(head_map_b64)
+    raw = base64.b64decode(head_map_b64) if apply_head else b''
     for i in range(0, len(raw), 4):
         atlas_idx, jx, jy = struct.unpack_from("<HBB", raw, i)
         si = (jy * sw + jx) * 4
@@ -552,6 +552,8 @@ def main() -> int:
                     help="appearance slot to replace (default: male-a)")
     ap.add_argument("--female", action="store_true",
                     help="alias for --target female-a")
+    ap.add_argument("--no-head", action="store_true",
+                    help="leave Jesse's head/face/hair texture untouched (body only)")
     args = ap.parse_args()
 
     skin_path, game = Path(args.skin), Path(args.game_dir)
@@ -571,7 +573,7 @@ def main() -> int:
     head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
     with Archive.open(base_archive) as a:
         template = a.read(texture)
-    converted = convert(template, skin, w, head_map, sex)
+    converted = convert(template, skin, w, head_map, sex, apply_head=not args.no_head)
 
     out_dir = Path(args.out) if args.out else Path("skin-import")
     files_dir = out_dir / "files" / "archives"
