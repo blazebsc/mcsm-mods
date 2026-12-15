@@ -51,8 +51,9 @@ python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
 Jesse's appearances are texture swaps on one model
 (`skM1_jesseMaleA.d3dtx`, a raw 128×128 texture). The converter maps
 five regions of a Java skin — torso, both arms, both legs — onto the
-matching regions of Jesse's texture atlas (nearest-neighbour fit,
-masked to the atlas's own shapes), then rebuilds **all eight**
+matching regions of Jesse's texture atlas via per-part UV pixel maps
+derived from the actual Jesse meshes (torso/arms/legs/hands + head/eyes/
+mouth/brows/hair), so layers land where the Java skin puts them, then rebuilds **all eight**
 archives that carry the skin (patch-set archives shadow the base
 one, so all eight must carry the new skin or nothing changes).
 The result is served by TTMod as a normal mod in `mods\` — your

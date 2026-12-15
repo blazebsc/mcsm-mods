@@ -14,9 +14,8 @@ Requirements: Python 3.10+ standard library only (the .ttarch2
 reader/writer is vendored next to this script: mcsm-sdk, MIT).
 
 Head/face/hair are mapped too (UV-derived table below): base layer
-for skin/eyes/mouth, overlay layer for hair. Known limits: A
-appearances only (male/female); mouth variants beyond the shipped
-male set keep Jesse's painting.
+for skin/eyes/mouth, overlay layer for hair. Known limits: A/B/base appearances supported;
+mouth variants beyond the shipped sets keep Jesse's painting.
 """
 import argparse
 import base64
@@ -61,17 +60,6 @@ ARCHIVES = [
     "MCSM_pc_PC_107_Menu_compressed.ttarch2",
     "MCSM_pc_PC_D102_Menu_compressed.ttarch2",
 ]
-
-# Proven atlas-component -> Java-skin mapping (verified in-game).
-# ((atlas component origin x,y), (java rect x,y,w,h), flip)
-JOBS = [
-    ((1, 107), (12, 16, 20, 16), False),   # torso block
-    ((30, 102), (32, 48, 16, 16), False),  # left leg strip
-    ((47, 102), (16, 48, 16, 16), False),  # right leg strip
-    ((25, 91), (40, 16, 16, 16), True),    # left arm (mirrored right arm)
-    ((47, 87), (40, 16, 16, 16), False),   # right arm
-]
-
 
 # Head/face pixel map derived 2026-12-15 from the UVs of
 # skM1_jesseMale_{head,eyes,mouthDefault,brows,hair}.d3dmesh (via a
@@ -204,6 +192,226 @@ FEMALE_HEAD_MAP_B64 = (
     "CpYrDQqXKw4KmCsPCqArCwyhKwwMDCwJEA0sCw4OLA8QICwLDCEsDAyMLAkQjiwPEA=="
 )
 
+# Body pixel maps derived 2026-12-15 from the UVs of
+# skM1_jesse{Male,Female}_{torso,armLeft,armRight,legs,handLeftDefault,
+# handRightDefault}.d3dmesh (same rasterizer as the head maps):
+# atlas pixel -> Java texel by 3D position within each part's box,
+# faces classified by dominant normal. Replaces the old rectangle-fit
+# body jobs (which misplaced asymmetric layers like skirts/sleeves).
+BODY_MAP_B64 = (
+    "syAwNbQgMTW1IDI1tiAyNbcgMzW4IDQ1uSA2NbogNzW7IDg1vCA5Nb0gOjW+IDs1MyEwODQhMTg1"
+    "ITI4NiEyODchMzg4ITQ4OSE2ODohNzg7ITg4PCE5OD0hOjg+ITs4syEwO7QhMTu1ITI7tiEyO7ch"
+    "Mzu4ITQ7uSE2O7ohNzu7ITg7vCE5O70hOju+ITs7MyIwPjQiMT41IjI+NiIyPjciMz44IjQ+OSI2"
+    "PjoiNz47Ijg+PCI5Pj0iOj4+Ijs+uCI4MLkiOjC6IjswOCM4MTkjOjE6IzsxuCM4MrkjOTK6Izsy"
+    "OCQ4MzkkOTM6JDszryQwELAkMRCxJDMQuCQ/PrkkPj66JDw+LyUwETAlMRExJTMROCU/OzklPjs6"
+    "JTw7ryUwErAlMhKxJTMSuCU/OLklPji6JTw4LyYwEzAmMhMxJjMTOCY/NTkmPjU6Jjw1ryY3HrAm"
+    "NR6xJjQeuCY3MLkmNjC6JjQwLyc3GzAnNRsxJzQbOCc3MTknNjE6JzQxryc3GLAnNRixJzQYuCc3"
+    "MrknNjK6JzQyLyg3FTAoNRUxKDQVOCg3MzkoNTM6KDQzrygvELAoLRCxKCwQLykvETApLRExKSwR"
+    "rykvErApLhKxKSwSLyovEzAqLhMxKiwTqyooFawqKRWtKioVriorFa8qLBWwKi0VsSovFbIqMBWz"
+    "KjEVtCoxFbUqMhW2KjMVKysoGCwrKRgtKyoYLisrGC8rLBgwKy0YMSsvGDIrMBgzKzEYNCsxGDUr"
+    "Mhg2KzMYqysoG6wrKRutKyobrisrG68rLBuwKy0bsSsvG7IrMBuzKzEbtCsxG7UrMhu2KzMbuys4"
+    "NbwrOTW9Kzo1vis7NSssKB4sLCkeLSwqHi4sKx4vLCweMCwtHjEsLx4yLDAeMywxHjQsMR41LDIe"
+    "NiwzHjssODg8LDk4PSw6OD4sOzi7LDg7vCw5O70sOju+LDs7Oy04PjwtOT49LTo+Pi07PqUtKxWm"
+    "LSsYpy0rG6gtKx6vLTw+sC08O7EtPDiyLTw1sy00MLQtNDG1LTQyti00M7ctNzW4LTc4uS03O7ot"
+    "Nz67LTswvC07Mb0tOzK+LTszJS4qFSYuKhgnLiobKC4qHi8uPD4wLjw7MS48ODIuPDUzLjQwNC40"
+    "MTUuNDI2LjQzNy43NTguNzg5Ljc7Oi43PjsuOzA8LjsxPS47Mj4uOzOlLikVpi4pGKcuKRuoLike"
+    "ry49PrAuPTuxLj04si49NbMuNTC0LjUxtS41MrYuNTO3LjY1uC42OLkuNju6LjY+uy46MLwuOjG9"
+    "Ljoyvi46MyUvKBUmLygYJy8oGygvKB4vLz0+MC89OzEvPTgyLz01My81MDQvNTE1LzUyNi81Mzcv"
+    "NjU4LzY4OS82OzovNj47LzowPC86MT0vOjI+LzozmS8wE5ovMBKbLzARnC8wEJ0vLB6eLywbny8s"
+    "GKAvLBWhLy8Toi8vEqMvLxGkLy8QpS83FaYvNxinLzcbqC83Hq8vPT6wLz07sS89OLIvPTWzLzUw"
+    "tC81MbUvNTK2LzUzty82NbgvNji5LzY7ui82PrsvOjC8LzoxvS86Mr4vOjMZMDATGjAwEhswMBEc"
+    "MDAQHTAsHh4wLBsfMCwYIDAsFSEwLxMiMC8SIzAvESQwLxAlMDcVJjA3GCcwNxsoMDceLzA+PjAw"
+    "PjsxMD44MjA+NTMwNjA0MDYxNTA2MjYwNjM3MDU1ODA1ODkwNTs6MDU+OzA5MDwwOTE9MDkyPjA5"
+    "M5kwMROaMDESmzAxEZwwMRCdMC0enjAtG58wLRigMC0VoTAuE6IwLhKjMC4RpDAuEKUwNhWmMDYY"
+    "pzA2G6gwNh6vMD4+sDA+O7EwPjiyMD41szA2MLQwNjG1MDYytjA2M7cwNTW4MDU4uTA1O7owNT67"
+    "MDkwvDA5Mb0wOTK+MDkzGTExExoxMRIbMTERHDExEB0xLR4eMS0bHzEtGCAxLRUhMS4TIjEuEiMx"
+    "LhEkMS4QJTE2FSYxNhgnMTYbKDE2Hi8xPz4wMT87MTE/ODIxPzUzMTcwNDE3MTUxNzI2MTczNzE0"
+    "NTgxNDg5MTQ7OjE0PjsxODA8MTgxPTE4Mj4xODOZMTETmjExEpsxMRGcMTEQnTEtHp4xLRufMS0Y"
+    "oDEtFaExLhOiMS4SozEuEaQxLhClMTYVpjE2GKcxNhuoMTYerzE/PrAxPzuxMT84sjE/NbMxNzC0"
+    "MTcxtTE3MrYxNzO3MTQ1uDE0OLkxNDu6MTQ+uzE4MLwxODG9MTgyvjE4MxkyMhMaMjISGzIyERwy"
+    "MhAdMi4eHjIuGx8yLhggMi4VITItEyIyLRIjMi0RJDItECUyNRUmMjUYJzI1GygyNR47MjM+PDIy"
+    "Pj0yMT4+MjA+mTIyE5oyMhKbMjIRnDIyEJ0yLh6eMi4bnzIuGKAyLhWhMi0TojItEqMyLRGkMi0Q"
+    "pTI1FaYyNRinMjUbqDI1HrsyMzu8MjI7vTIxO74yMDsZMzMTGjMzEhszMxEcMzMQHTMvHh4zLxsf"
+    "My8YIDMvFSEzLBMiMywSIzMsESQzLBAlMzQVJjM0GCczNBsoMzQeKjMXMyszFzIsMxcxLTMXMDMz"
+    "JzA0MyYwNTMlMDYzJDA7MzM4PDMyOD0zMTg+MzA4mTMzE5ozMxKbMzMRnDMzEJ0zLx6eMy8bnzMv"
+    "GKAzLxWhMywTojMsEqMzLBGkMywQpTM0FaYzNBinMzQbqDM0HqozFjOrMxYyrDMWMa0zFjCzMycx"
+    "tDMmMbUzJTG2MyQxuzMzNbwzMjW9MzE1vjMwNRk0Mx4aNDIeGzQxHhw0MB4qNBUzKzQVMiw0FTEt"
+    "NBUwMzQnMjQ0JjI1NCUyNjQkMpk0MxuaNDIbmzQxG5w0MBuqNBQzqzQUMqw0FDGtNBQwszQnM7Q0"
+    "JjO1NCUztjQkMxk1MxgaNTIYGzUxGBw1MBgeNRw0HzUdNCA1HjQhNR80IjUQNCM1ETQkNRI0JTUT"
+    "NCY1FDQnNRU0KDUWNCk1FzQqNRg0KzUZNCw1GjQtNRs0LzUgNDA1ITQxNSI0MjUjNDM1JDQ0NSU0"
+    "NTUmNDY1JzQ3NSg0ODUpNDk1KjQ6NSs0OzUsNDw1LTQ9NS40PjUvNIU1GxCGNRoQhzUZEIg1GBCJ"
+    "NRcQijUWEIs1FRCMNRQQmTUzFZo1MhWbNTEVnDUwFZ41HDSfNR00oDUeNKE1HzSiNRA0ozURNKQ1"
+    "EjSlNRM0pjUUNKc1FTSoNRY0qTUXNKo1GDSrNRk0rDUaNK01GzSvNSA0sDUhNLE1IjSyNSM0szUk"
+    "NLQ1JTS1NSY0tjUnNLc1KDS4NSk0uTUqNLo1KzS7NSw0vDUtNL01LjS+NS80BTYbEQY2GhEHNhkR"
+    "CDYYEQk2FxEKNhYRCzYVEQw2FBEeNhw0HzYdNCA2HjQhNh80IjYQNCM2ETQkNhI0JTYTNCY2FDQn"
+    "NhU0KDYWNCk2FzQqNhg0KzYZNCw2GjQtNhs0LzYgNDA2ITQxNiI0MjYjNDM2JDQ0NiU0NTYmNDY2"
+    "JzQ3Nig0ODYpNDk2KjQ6Nis0OzYsNDw2LTQ9Ni40PjYvNIU2GxKGNhoShzYZEog2GBKJNhcSijYW"
+    "Eos2FRKMNhQSnjYcNJ82HTSgNh40oTYfNKI2EDSjNhE0pDYSNKU2EzSmNhQ0pzYVNKg2FjSpNhc0"
+    "qjYYNKs2GTSsNho0rTYbNK82IDSwNiE0sTYiNLI2IzSzNiQ0tDYlNLU2JjS2Nic0tzYoNLg2KTS5"
+    "Nio0ujYrNLs2LDS8Ni00vTYuNL42LzQFNxsTBjcaEwc3GRMINxgTCTcXEwo3FhMLNxUTDDcUEx43"
+    "HDQfNx00IDceNCE3HzQiNxA0IzcRNCQ3EjQlNxM0JjcUNCc3FTQoNxY0KTcXNCo3GDQrNxk0LDca"
+    "NC03GzQvNyA0MDchNDE3IjQyNyM0MzckNDQ3JTQ1NyY0NjcnNDc3KDQ4Nyk0OTcqNDo3KzQ7Nyw0"
+    "PDctND03LjQ+Ny80gTcQFII3ERSDNxIUhDcTFIU3FBSGNxUUhzcWFIg3FxSJNxgUijcZFIs3GhSM"
+    "NxsUjTccFI43HRSPNx4UkDcfFJE3IBSSNyEUkzciFJQ3IxSVNyQUljclFJc3JhSYNycUnjccNZ83"
+    "HTWgNx41oTcfNaI3EDWjNxE1pDcSNaU3EzWmNxQ1pzcVNag3FjWpNxc1qjcYNas3GTWsNxo1rTcb"
+    "Na83IDWwNyE1sTciNbI3IzWzNyQ1tDclNbU3JjW2Nyc1tzcoNbg3KTW5Nyo1ujcrNbs3LDW8Ny01"
+    "vTcuNb43LzUBOBAVAjgRFQM4EhUEOBMVBTgUFQY4FRUHOBYVCDgXFQk4GBUKOBkVCzgaFQw4GxUN"
+    "OBwVDjgdFQ84HhUQOB8VETggFRI4IRUTOCIVFDgjFRU4JBUWOCUVFzgmFRg4JxUeOBw2HzgdNiA4"
+    "HjYhOB82IjgQNiM4ETYkOBI2JTgTNiY4FDYnOBU2KDgWNik4FzYqOBg2KzgZNiw4GjYtOBs2Lzgg"
+    "NjA4ITYxOCI2MjgjNjM4JDY0OCU2NTgmNjY4JzY3OCg2ODgpNjk4KjY6OCs2OzgsNjw4LTY9OC42"
+    "PjgvNoE4EBaCOBEWgzgSFoQ4ExaFOBQWhjgVFoc4FhaIOBcWiTgYFoo4GRaLOBoWjDgbFo04HBaO"
+    "OB0WjzgeFpA4HxaROCAWkjghFpM4IhaUOCMWlTgkFpY4JRaXOCYWmDgnFp44HDefOB03oDgeN6E4"
+    "HzeiOBA3ozgRN6Q4EjelOBM3pjgUN6c4FTeoOBY3qTgXN6o4GDerOBk3rDgaN604GzevOCA3sDgh"
+    "N7E4IjeyOCM3szgkN7Q4JTe1OCY3tjgnN7c4KDe4OCk3uTgqN7o4Kze7OCw3vDgtN704Lje+OC83"
+    "ATkQFwI5ERcDORIXBDkTFwU5FBcGORUXBzkWFwg5FxcJORgXCjkZFws5GhcMORsXDTkcFw45HRcP"
+    "OR4XEDkfFxE5IBcSOSEXEzkiFxQ5IxcVOSQXFjklFxc5JhcYOScXHjkcOB85HTggOR44ITkfOCI5"
+    "EDgjORE4JDkSOCU5EzgmORQ4JzkVOCg5FjgpORc4KjkYOCs5GTgsORo4LTkbOC85IDgwOSE4MTki"
+    "ODI5IzgzOSQ4NDklODU5Jjg2OSc4NzkoODg5KTg5OSo4OjkrODs5LDg8OS04PTkuOD45LziBORAY"
+    "gjkRGIM5EhiEORMYhTkUGIY5FRiHORYYiDkXGIk5GBiKORkYizkaGIw5GxiNORwYjjkdGI85HhiQ"
+    "OR8YkTkgGJI5IRiTOSIYlDkjGJU5JBiWOSUYlzkmGJg5JxieORw6nzkdOqA5HjqhOR86ojkQOqM5"
+    "ETqkORI6pTkTOqY5FDqnORU6qDkWOqk5FzqqORg6qzkZOqw5GjqtORs6rzkgOrA5ITqxOSI6sjkj"
+    "OrM5JDq0OSU6tTkmOrY5Jzq3OSg6uDkpOrk5Kjq6OSs6uzksOrw5LTq9OS46vjkvOgE6EBkCOhEZ"
+    "AzoSGQQ6ExkFOhQZBjoVGQc6FhkIOhcZCToYGQo6GRkLOhoZDDobGQ06HBkOOh0ZDzoeGRA6HxkR"
+    "OiAZEjohGRM6IhkUOiMZFTokGRY6JRkXOiYZGDonGR46HDsfOh07IDoeOyE6HzsiOhA7IzoROyQ6"
+    "EjslOhM7JjoUOyc6FTsoOhY7KToXOyo6GDsrOhk7LDoaOy06GzsvOiA7MDohOzE6IjsyOiM7Mzok"
+    "OzQ6JTs1OiY7NjonOzc6KDs4Oik7OToqOzo6Kzs7Oiw7PDotOz06Ljs+Oi87gToQGoI6ERqDOhIa"
+    "hDoTGoU6FBqGOhUahzoWGog6FxqJOhgaijoZGos6GhqMOhsajTocGo46HRqPOh4akDofGpE6IBqS"
+    "OiEakzoiGpQ6IxqVOiQaljolGpc6JhqYOicanjocO586HTugOh47oTofO6I6EDujOhE7pDoSO6U6"
+    "EzumOhQ7pzoVO6g6FjupOhc7qjoYO6s6GTusOho7rTobO686IDuwOiE7sToiO7I6IzuzOiQ7tDol"
+    "O7U6Jju2Oic7tzooO7g6KTu5Oio7ujorO7s6LDu8Oi07vTouO746LzsBOxAbAjsRGwM7EhsEOxMb"
+    "BTsUGwY7FRsHOxYbCDsXGwk7GBsKOxkbCzsaGww7GxsNOxwbDjsdGw87HhsQOx8bETsgGxI7IRsT"
+    "OyIbFDsjGxU7JBsWOyUbFzsmGxg7JxseOxw8HzsdPCA7HjwhOx88IjsQPCM7ETwkOxI8JTsTPCY7"
+    "FDwnOxU8KDsWPCk7FzwqOxg8KzsZPCw7GjwtOxs8LzsgPDA7ITwxOyI8MjsjPDM7JDw0OyU8NTsm"
+    "PDY7Jzw3Oyg8ODspPDk7Kjw6Oys8OzssPDw7LTw9Oy48PjsvPIE7EByCOxEcgzsSHIQ7ExyFOxQc"
+    "hjsVHIc7FhyIOxcciTsYHIo7GRyLOxocjDsbHI07HByOOx0cjzseHJA7HxyROyAckjshHJM7IhyU"
+    "OyMclTskHJY7JRyXOyYcmDsnHJ47HD2fOx09oDsePaE7Hz2iOxA9ozsRPaQ7Ej2lOxM9pjsUPac7"
+    "FT2oOxY9qTsXPao7GD2rOxk9rDsaPa07Gz2vOyA9sDshPbE7Ij2yOyM9szskPbQ7JT21OyY9tjsn"
+    "Pbc7KD24Oyk9uTsqPbo7Kz27Oyw9vDstPb07Lj2+Oy89ATwQHQI8ER0DPBIdBDwTHQU8FB0GPBUd"
+    "BzwWHQg8Fx0JPBgdCjwZHQs8Gh0MPBsdDTwcHQ48HR0PPB4dEDwfHRE8IB0SPCEdEzwiHRQ8Ix0V"
+    "PCQdFjwlHRc8Jh0YPCcdHjwUMB88FTAgPBYwITwXMCI8FzAjPBcxJDwXMiU8FzMmPBczJzwWMyg8"
+    "FTMpPBQzKjwUMys8FDIsPBQxLTwUMC88JzAwPCcxMTwnMjI8JzMzPCczNDwmMzU8JTM2PCQzNzwk"
+    "Mzg8JDI5PCQxOjwkMDs8JDA8PCUwPTwmMD48JzCBPBAegjwRHoM8Eh6EPBMehTwUHoY8FR6HPBYe"
+    "iDwXHok8GB6KPBkeizwaHow8Gx6NPBwejjwdHo88Hh6QPB8ekTwgHpI8IR6TPCIelDwjHpU8JB6W"
+    "PCUelzwmHpg8Jx6ePBw+nzwdPqA8Hj6hPB8+ojwQPqM8ET6kPBI+pTwTPqY8FD6nPBU+qDwWPqk8"
+    "Fz6qPBg+qzwZPqw8Gj6tPBs+rzwgPrA8IT6xPCI+sjwjPrM8JD60PCU+tTwmPrY8Jz63PCg+uDwp"
+    "Prk8Kj66PCs+uzwsPrw8LT69PC4+vjwvPgE9EB8CPREfAz0SHwQ9Ex8FPRQfBj0VHwc9Fh8IPRcf"
+    "CT0YHwo9GR8LPRofDD0bHw09HB8OPR0fDz0eHxA9Hx8RPSAfEj0hHxM9Ih8UPSMfFT0kHxY9JR8X"
+    "PSYfGD0nHx49HD8fPR0/ID0ePyE9Hz8iPRA/Iz0RPyQ9Ej8lPRM/Jj0UPyc9FT8oPRY/KT0XPyo9"
+    "GD8rPRk/LD0aPy09Gz8vPSA/MD0hPzE9Ij8yPSM/Mz0kPzQ9JT81PSY/Nj0nPzc9KD84PSk/OT0q"
+    "Pzo9Kz87PSw/PD0tPz09Lj8+PS8/hT0cEIY9HRCHPR4QiD0fEIk9IBCKPSEQiz0iEIw9IxCmPRgw"
+    "pz0ZMKg9GjCpPRswsz0oMLQ9KTC1PSowtj0rMAU+HBEGPh0RBz4eEQg+HxEJPiARCj4hEQs+IhEM"
+    "PiMRJj4YMSc+GTEoPhoxKT4bMTM+KDE0PikxNT4qMTY+KzGFPhwShj4dEoc+HhKIPh8SiT4gEoo+"
+    "IRKLPiISjD4jEqY+GDKnPhkyqD4aMqk+GzKzPigytD4pMrU+KjK2PisyBT8cEwY/HRMHPx4TCD8f"
+    "Ewk/IBMKPyETCz8iEww/IxMmPxgzJz8ZMyg/GjMpPxszMz8oMzQ/KTM1PyozNj8rMw=="
+)
+
+FEMALE_BODY_MAP_B64 = (
+    "syAwNbQgMTW1IDI1tiAyNbcgMzW4IDQ1uSA2NbogNzW7IDg1vCA5Nb0gOjW+IDs1MyEwODQhMTg1"
+    "ITI4NiEyODchMzg4ITQ4OSE2ODohNzg7ITg4PCE5OD0hOjg+ITs4syEwO7QhMTu1ITI7tiEyO7ch"
+    "Mzu4ITQ7uSE2O7ohNzu7ITg7vCE5O70hOju+ITs7MyIwPjQiMT41IjI+NiIyPjciMz44IjQ+OSI2"
+    "PjoiNz47Ijg+PCI5Pj0iOj4+Ijs+uCI4MLkiOjC6IjswOCM4MTkjOjE6IzsxuCM4MrkjOTK6Izsy"
+    "OCQ4MzkkOTM6JDszryQwELAkMRCxJDMQuCQ/PrkkPj66JDw+LyUwETAlMRExJTMROCU/OzklPjs6"
+    "JTw7ryUwErAlMhKxJTMSuCU/OLklPji6JTw4LyYwEzAmMhMxJjMTOCY/NTkmPjU6Jjw1ryY3HrAm"
+    "NR6xJjQeuCY3MLkmNjC6JjQwLyc3GzAnNRsxJzQbOCc3MTknNjE6JzQxryc3GLAnNRixJzQYuCc3"
+    "MrknNjK6JzQyLyg3FTAoNRUxKDQVOCg3MzkoNTM6KDQzrygvELAoLRCxKCwQLykvETApLRExKSwR"
+    "rykvErApLhKxKSwSLyovEzAqLhMxKiwTqyooFawqKRWtKioVriorFa8qLBWwKi0VsSovFbIqMBWz"
+    "KjEVtCoxFbUqMhW2KjMVKysoGCwrKRgtKyoYLisrGC8rLBgwKy0YMSsvGDIrMBgzKzEYNCsxGDUr"
+    "Mhg2KzMYqysoG6wrKRutKyobrisrG68rLBuwKy0bsSsvG7IrMBuzKzEbtCsxG7UrMhu2KzMbuys4"
+    "NbwrOTW9Kzo1vis7NSssKB4sLCkeLSwqHi4sKx4vLCweMCwtHjEsLx4yLDAeMywxHjQsMR41LDIe"
+    "NiwzHjssODg8LDk4PSw6OD4sOzi7LDg7vCw5O70sOju+LDs7Oy04PjwtOT49LTo+Pi07PqUtKxam"
+    "LSsYpy0rG6gtKx2vLTw+sC08O7EtPDiyLTw1sy00MLQtNDG1LTQyti00M7ctNzW4LTc4uS03O7ot"
+    "Nz67LTswvC07Mb0tOzK+LTszJS4qFiYuKhgnLiobKC4qHS8uPD4wLjw7MS48ODIuPDUzLjQwNC40"
+    "MTUuNDI2LjQzNy43NTguNzg5Ljc7Oi43PjsuOzA8LjsxPS47Mj4uOzOlLikWpi4pGKcuKRuoLikd"
+    "ry49PrAuPTuxLj04si49NbMuNTC0LjUxtS41MrYuNTO3LjY1uC42OLkuNju6LjY+uy46MLwuOjG9"
+    "Ljoyvi46MyUvKBYmLygYJy8oGygvKB0vLz0+MC89OzEvPTgyLz01My81MDQvNTE1LzUyNi81Mzcv"
+    "NjU4LzY4OS82OzovNj47LzowPC86MT0vOjI+LzozmS8wE5ovMBKbLzARnC8wEJ0vLB2eLywbny8s"
+    "GKAvLBahLy8Toi8vEqMvLxGkLy8QpS83FqYvNxinLzcbqC83Ha8vPj6wLz47sS8+OLIvPjWzLzYw"
+    "tC82MbUvNjK2LzYzty81NbgvNTi5LzU7ui81PrsvOTC8LzkxvS85Mr4vOTMZMDATGjAwEhswMBEc"
+    "MDAQHTAsHR4wLBsfMCwYIDAsFiEwLxMiMC8SIzAvESQwLxAlMDcWJjA3GCcwNxsoMDcdLzA+PjAw"
+    "PjsxMD44MjA+NTMwNjA0MDYxNTA2MjYwNjM3MDU1ODA1ODkwNTs6MDU+OzA5MDwwOTE9MDkyPjA5"
+    "M5kwMROaMDESmzAxEZwwMRCdMC0dnjAtG58wLRigMC0WoTAuE6IwLhKjMC4RpDAuEKUwNhamMDYY"
+    "pzA2G6gwNh2vMD8+sDA/O7EwPziyMD81szA3MLQwNzG1MDcytjA3M7cwNDW4MDQ4uTA0O7owND67"
+    "MDgwvDA4Mb0wODK+MDgzGTExExoxMRIbMTERHDExEB0xLR4eMS0bHzEtGCAxLRUhMS4TIjEuEiMx"
+    "LhEkMS4QJTE2FSYxNhgnMTYbKDE2Hi8xPz4wMT87MTE/ODIxPzUzMTcwNDE3MTUxNzI2MTczNzE0"
+    "NTgxNDg5MTQ7OjE0PjsxODA8MTgxPTE4Mj4xODOZMTITmjEyEpsxMhGcMTIQnTEuHp4xLhufMS4Y"
+    "oDEuFaExLROiMS0SozEtEaQxLRClMTUVpjE1GKcxNRuoMTUerzE/PrAxPzuxMT84sjE/NbMxNzC0"
+    "MTcxtTE3MrYxNzO3MTQ1uDE0OLkxNDu6MTQ+uzE4MLwxODG9MTgyvjE4MxkyMhMaMjISGzIyERwy"
+    "MhAdMi4eHjIuGx8yLhggMi4VITItEyIyLRIjMi0RJDItECUyNRUmMjUYJzI1GygyNR47MjM+PDIy"
+    "Pj0yMT4+MjA+mTIzE5oyMxKbMjMRnDIzEJ0yLx6eMi8bnzIvGKAyLxWhMiwTojIsEqMyLBGkMiwQ"
+    "pTI0FaYyNBinMjQbqDI0HrsyMzu8MjI7vTIxO74yMDsZMzMTGjMzEhszMxEcMzMQHTMvHh4zLxsf"
+    "My8YIDMvFSEzLBMiMywSIzMsESQzLBAlMzQVJjM0GCczNBsoMzQeKjMXMyszFzIsMxcxLTMXMDMz"
+    "JzA0MyYwNTMlMDYzJDA7MzM4PDMyOD0zMTg+MzA4mTMzE5ozMxKbMzMRnDMzEJ0zLx6eMy8bnzMv"
+    "GKAzLxWhMywTojMsEqMzLBGkMywQpTM0FaYzNBinMzQbqDM0HqozFjOrMxYyrDMWMa0zFjCzMycx"
+    "tDMmMbUzJTG2MyQxuzMzNbwzMjW9MzE1vjMwNRk0Mx4aNDIeGzQxHhw0MB4qNBUzKzQVMiw0FTEt"
+    "NBUwMzQnMjQ0JjI1NCUyNjQkMpk0MxuaNDIbmzQxG5w0MBuqNBQzqzQUMqw0FDGtNBQwszQnM7Q0"
+    "JjO1NCUztjQkMxk1MxgaNTIYGzUxGBw1MBgeNRw0HzUdNCA1HjQhNR80IjUQNCM1ETQkNRI0JTUT"
+    "NCY1FDQnNRU0KDUWNCk1FzQqNRg0KzUZNCw1GjQtNRs0LzUgNDA1ITQxNSI0MjUjNDM1JDQ0NSU0"
+    "NTUmNDY1JzQ3NSg0ODUpNDk1KjQ6NSs0OzUsNDw1LTQ9NS40PjUvNIU1GxCGNRoQhzUZEIg1GBCJ"
+    "NRcQijUWEIs1FRCMNRQQmTUzFZo1MhWbNTEVnDUwFZ41HDSfNR00oDUeNKE1HzSiNRA0ozURNKQ1"
+    "EjSlNRM0pjUUNKc1FTSoNRY0qTUXNKo1GDSrNRk0rDUaNK01GzSvNSA0sDUhNLE1IjSyNSM0szUk"
+    "NLQ1JTS1NSY0tjUnNLc1KDS4NSk0uTUqNLo1KzS7NSw0vDUtNL01LjS+NS80BTYbEQY2GhEHNhkR"
+    "CDYYEQk2FxEKNhYRCzYVEQw2FBEeNhw0HzYdNCA2HjQhNh80IjYQNCM2ETQkNhI0JTYTNCY2FDQn"
+    "NhU0KDYWNCk2FzQqNhg0KzYZNCw2GjQtNhs0LzYgNDA2ITQxNiI0MjYjNDM2JDQ0NiU0NTYmNDY2"
+    "JzQ3Nig0ODYpNDk2KjQ6Nis0OzYsNDw2LTQ9Ni40PjYvNIU2GxKGNhoShzYZEog2GBKJNhcSijYW"
+    "Eos2FRKMNhQSnjYcNJ82HTSgNh40oTYfNKI2EDSjNhE0pDYSNKU2EzSmNhQ0pzYVNKg2FjSpNhc0"
+    "qjYYNKs2GTSsNho0rTYbNK82IDSwNiE0sTYiNLI2IzSzNiQ0tDYlNLU2JjS2Nic0tzYoNLg2KTS5"
+    "Nio0ujYrNLs2LDS8Ni00vTYuNL42LzQFNxsTBjcaEwc3GRMINxgTCTcXEwo3FhMLNxUTDDcUEx43"
+    "HDQfNx00IDceNCE3HzQiNxA0IzcRNCQ3EjQlNxM0JjcUNCc3FTQoNxY0KTcXNCo3GDQrNxk0LDca"
+    "NC03GzQvNyA0MDchNDE3IjQyNyM0MzckNDQ3JTQ1NyY0NjcnNDc3KDQ4Nyk0OTcqNDo3KzQ7Nyw0"
+    "PDctND03LjQ+Ny80gTcQFII3ERSDNxIUhDcTFIU3FBSGNxUUhzcWFIg3FxSJNxgUijcZFIs3GhSM"
+    "NxsUjTccFI43HRSPNx4UkDcfFJE3IBSSNyEUkzciFJQ3IxSVNyQUljclFJc3JhSYNycUnjccNZ83"
+    "HTWgNx41oTcfNaI3EDWjNxE1pDcSNaU3EzWmNxQ1pzcVNag3FjWpNxc1qjcYNas3GTWsNxo1rTcb"
+    "Na83IDWwNyE1sTciNbI3IzWzNyQ1tDclNbU3JjW2Nyc1tzcoNbg3KTW5Nyo1ujcrNbs3LDW8Ny01"
+    "vTcuNb43LzUBOBAVAjgRFQM4EhUEOBMVBTgUFQY4FRUHOBYVCDgXFQk4GBUKOBkVCzgaFQw4GxUN"
+    "OBwVDjgdFQ84HhUQOB8VETggFRI4IRUTOCIVFDgjFRU4JBUWOCUVFzgmFRg4JxUeOBw2HzgdNiA4"
+    "HjYhOB82IjgQNiM4ETYkOBI2JTgTNiY4FDYnOBU2KDgWNik4FzYqOBg2KzgZNiw4GjYtOBs2Lzgg"
+    "NjA4ITYxOCI2MjgjNjM4JDY0OCU2NTgmNjY4JzY3OCg2ODgpNjk4KjY6OCs2OzgsNjw4LTY9OC42"
+    "PjgvNoE4EBaCOBEWgzgSFoQ4ExaFOBQWhjgVFoc4FhaIOBcWiTgYFoo4GRaLOBoWjDgbFo04HBaO"
+    "OB0WjzgeFpA4HxaROCAWkjghFpM4IhaUOCMWlTgkFpY4JRaXOCYWmDgnFp44HDefOB03oDgeN6E4"
+    "HzeiOBA3ozgRN6Q4EjelOBM3pjgUN6c4FTeoOBY3qTgXN6o4GDerOBk3rDgaN604GzevOCA3sDgh"
+    "N7E4IjeyOCM3szgkN7Q4JTe1OCY3tjgnN7c4KDe4OCk3uTgqN7o4Kze7OCw3vDgtN704Lje+OC83"
+    "ATkQFwI5ERcDORIXBDkTFwU5FBcGORUXBzkWFwg5FxcJORgXCjkZFws5GhcMORsXDTkcFw45HRcP"
+    "OR4XEDkfFxE5IBcSOSEXEzkiFxQ5IxcVOSQXFjklFxc5JhcYOScXHjkcOB85HTggOR44ITkfOCI5"
+    "EDgjORE4JDkSOCU5EzgmORQ4JzkVOCg5FjgpORc4KjkYOCs5GTgsORo4LTkbOC85IDgwOSE4MTki"
+    "ODI5IzgzOSQ4NDklODU5Jjg2OSc4NzkoODg5KTg5OSo4OjkrODs5LDg8OS04PTkuOD45LziBORAY"
+    "gjkRGIM5EhiEORMYhTkUGIY5FRiHORYYiDkXGIk5GBiKORkYizkaGIw5GxiNORwYjjkdGI85HhiQ"
+    "OR8YkTkgGJI5IRiTOSIYlDkjGJU5JBiWOSUYlzkmGJg5JxieORw6nzkdOqA5HjqhOR86ojkQOqM5"
+    "ETqkORI6pTkTOqY5FDqnORU6qDkWOqk5FzqqORg6qzkZOqw5GjqtORs6rzkgOrA5ITqxOSI6sjkj"
+    "OrM5JDq0OSU6tTkmOrY5Jzq3OSg6uDkpOrk5Kjq6OSs6uzksOrw5LTq9OS46vjkvOgE6EBkCOhEZ"
+    "AzoSGQQ6ExkFOhQZBjoVGQc6FhkIOhcZCToYGQo6GRkLOhoZDDobGQ06HBkOOh0ZDzoeGRA6HxkR"
+    "OiAZEjohGRM6IhkUOiMZFTokGRY6JRkXOiYZGDonGR46HDsfOh07IDoeOyE6HzsiOhA7IzoROyQ6"
+    "EjslOhM7JjoUOyc6FTsoOhY7KToXOyo6GDsrOhk7LDoaOy06GzsvOiA7MDohOzE6IjsyOiM7Mzok"
+    "OzQ6JTs1OiY7NjonOzc6KDs4Oik7OToqOzo6Kzs7Oiw7PDotOz06Ljs+Oi87gToQGoI6ERqDOhIa"
+    "hDoTGoU6FBqGOhUahzoWGog6FxqJOhgaijoZGos6GhqMOhsajTocGo46HRqPOh4akDofGpE6IBqS"
+    "OiEakzoiGpQ6IxqVOiQaljolGpc6JhqYOicanjocO586HTugOh47oTofO6I6EDujOhE7pDoSO6U6"
+    "EzumOhQ7pzoVO6g6FjupOhc7qjoYO6s6GTusOho7rTobO686IDuwOiE7sToiO7I6IzuzOiQ7tDol"
+    "O7U6Jju2Oic7tzooO7g6KTu5Oio7ujorO7s6LDu8Oi07vTouO746LzsBOxAbAjsRGwM7EhsEOxMb"
+    "BTsUGwY7FRsHOxYbCDsXGwk7GBsKOxkbCzsaGww7GxsNOxwbDjsdGw87HhsQOx8bETsgGxI7IRsT"
+    "OyIbFDsjGxU7JBsWOyUbFzsmGxg7JxseOxw8HzsdPCA7HjwhOx88IjsQPCM7ETwkOxI8JTsTPCY7"
+    "FDwnOxU8KDsWPCk7FzwqOxg8KzsZPCw7GjwtOxs8LzsgPDA7ITwxOyI8MjsjPDM7JDw0OyU8NTsm"
+    "PDY7Jzw3Oyg8ODspPDk7Kjw6Oys8OzssPDw7LTw9Oy48PjsvPIE7EByCOxEcgzsSHIQ7ExyFOxQc"
+    "hjsVHIc7FhyIOxcciTsYHIo7GRyLOxocjDsbHI07HByOOx0cjzseHJA7HxyROyAckjshHJM7IhyU"
+    "OyMclTskHJY7JRyXOyYcmDsnHJ47HD2fOx09oDsePaE7Hz2iOxA9ozsRPaQ7Ej2lOxM9pjsUPac7"
+    "FT2oOxY9qTsXPao7GD2rOxk9rDsaPa07Gz2vOyA9sDshPbE7Ij2yOyM9szskPbQ7JT21OyY9tjsn"
+    "Pbc7KD24Oyk9uTsqPbo7Kz27Oyw9vDstPb07Lj2+Oy89ATwQHQI8ER0DPBIdBDwTHQU8FB0GPBUd"
+    "BzwWHQg8Fx0JPBgdCjwZHQs8Gh0MPBsdDTwcHQ48HR0PPB4dEDwfHRE8IB0SPCEdEzwiHRQ8Ix0V"
+    "PCQdFjwlHRc8Jh0YPCcdHjwUMB88FTAgPBYwITwXMCI8FzAjPBcxJDwXMiU8FzMmPBczJzwWMyg8"
+    "FTMpPBQzKjwUMys8FDIsPBQxLTwUMC88JzAwPCcxMTwnMjI8JzMzPCczNDwmMzU8JTM2PCQzNzwk"
+    "Mzg8JDI5PCQxOjwkMDs8JDA8PCUwPTwmMD48JzCBPBAegjwRHoM8Eh6EPBMehTwUHoY8FR6HPBYe"
+    "iDwXHok8GB6KPBkeizwaHow8Gx6NPBwejjwdHo88Hh6QPB8ekTwgHpI8IR6TPCIelDwjHpU8JB6W"
+    "PCUelzwmHpg8Jx6ePBw+nzwdPqA8Hj6hPB8+ojwQPqM8ET6kPBI+pTwTPqY8FD6nPBU+qDwWPqk8"
+    "Fz6qPBg+qzwZPqw8Gj6tPBs+rzwgPrA8IT6xPCI+sjwjPrM8JD60PCU+tTwmPrY8Jz63PCg+uDwp"
+    "Prk8Kj66PCs+uzwsPrw8LT69PC4+vjwvPgE9EB8CPREfAz0SHwQ9Ex8FPRQfBj0VHwc9Fh8IPRcf"
+    "CT0YHwo9GR8LPRofDD0bHw09HB8OPR0fDz0eHxA9Hx8RPSAfEj0hHxM9Ih8UPSMfFT0kHxY9JR8X"
+    "PSYfGD0nHx49HD8fPR0/ID0ePyE9Hz8iPRA/Iz0RPyQ9Ej8lPRM/Jj0UPyc9FT8oPRY/KT0XPyo9"
+    "GD8rPRk/LD0aPy09Gz8vPSA/MD0hPzE9Ij8yPSM/Mz0kPzQ9JT81PSY/Nj0nPzc9KD84PSk/OT0q"
+    "Pzo9Kz87PSw/PD0tPz09Lj8+PS8/hT0cEIY9HRCHPR4QiD0fEIk9IBCKPSEQiz0iEIw9IxCmPRgw"
+    "pz0ZMKg9GjCpPRswsz0oMLQ9KTC1PSowtj0rMAU+EB8GPhAfBz4QHwg+EB8JPhAfCj4QHws+EB8M"
+    "PhAfJj4YMSc+GTEoPhoxKT4bMTM+KDE0PikxNT4qMTY+KzGFPhwShj4dEoc+HhKIPh8SiT4gEoo+"
+    "IRKLPiISjD4jEqY+GDKnPhkyqD4aMqk+GzKzPigytD4pMrU+KjK2PisyBT8cEwY/HRMHPx4TCD8f"
+    "Ewk/IBMKPyETCz8iEww/IxMmPxgzJz8ZMyg/GjMpPxszMz8oMzQ/KTM1PyozNj8rMw=="
+)
+
 # ---------------------------------------------------------------- PNG decode
 def read_png_rgba(path: Path) -> tuple[bytes, int, int]:
     """Decode an 8/16-bit PNG to RGBA bytes. No interlace support."""
@@ -303,57 +511,17 @@ def semantic_pixels(tex: bytes) -> list[tuple[int, int, int]]:
     return [(px[i + 2], px[i + 1], px[i]) for i in range(0, len(px), 4)]
 
 
-def find_components(sem: list[tuple[int, int, int]]):
-    """Flood-fill connected non-filler regions of the atlas."""
-    seen = bytearray(ATLAS * ATLAS)
-    comps = []
-    for y0 in range(ATLAS):
-        for x0 in range(ATLAS):
-            i = y0 * ATLAS + x0
-            if seen[i] or sem[i] == FILL:
-                continue
-            stack = [(x0, y0)]
-            seen[i] = 1
-            pts = []
-            while stack:
-                x, y = stack.pop()
-                pts.append((x, y))
-                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                    if 0 <= nx < ATLAS and 0 <= ny < ATLAS:
-                        j = ny * ATLAS + nx
-                        if not seen[j] and sem[j] != FILL:
-                            seen[j] = 1
-                            stack.append((nx, ny))
-            xs = [q[0] for q in pts]
-            ys = [q[1] for q in pts]
-            comps.append((pts, min(xs), min(ys), max(xs), max(ys)))
-    return comps
-
-
-def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str) -> bytes:
+def convert(tex: bytes, skin: bytes, sw: int, head_map_b64: str, sex: str) -> bytes:
     sem = semantic_pixels(tex)
-    comps = find_components(sem)
-
-    def find(ox, oy):
-        for pts, ax, ay, bx, by in comps:
-            if ax == ox and ay == oy:
-                return pts, ax, ay, bx, by
-        raise SystemExit(f"error: atlas region at ({ox},{oy}) not found - "
-                         "is this a Jesse A texture from an unmodified game archive?")
 
     out = list(sem)
-    for (ox, oy), (sx, sy, swd, sh), flip in JOBS:
-        pts, ax, ay, bx, by = find(ox, oy)
-        bw, bh = bx - ax + 1, by - ay + 1
-        for (x, y) in pts:
-            u = min(swd - 1, ((x - ax) * 2 + 1) * swd // (2 * bw))  # center-aligned NN
-            v = min(sh - 1, ((y - ay) * 2 + 1) * sh // (2 * bh))
-            if flip:
-                u = swd - 1 - u
-            si = ((sy + v) * sw + (sx + u)) * 4
-            if skin[si + 3] < 128:  # transparent in the Java skin: keep Jesse's pixel
-                continue
-            out[y * ATLAS + x] = (skin[si], skin[si + 1], skin[si + 2])
+    # body via UV pixel map (torso/arms/legs/hands)
+    raw_body = base64.b64decode(BODY_MAP_B64 if sex == "male" else FEMALE_BODY_MAP_B64)
+    for i in range(0, len(raw_body), 4):
+        atlas_idx, jx, jy = struct.unpack_from("<HBB", raw_body, i)
+        si = (jy * sw + jx) * 4
+        if skin[si + 3] >= 128:
+            out[atlas_idx] = (skin[si], skin[si + 1], skin[si + 2])
 
     # head/face/hair via the UV-derived pixel map
     raw = base64.b64decode(head_map_b64)
@@ -403,7 +571,7 @@ def main() -> int:
     head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
     with Archive.open(base_archive) as a:
         template = a.read(texture)
-    converted = convert(template, skin, w, head_map)
+    converted = convert(template, skin, w, head_map, sex)
 
     out_dir = Path(args.out) if args.out else Path("skin-import")
     files_dir = out_dir / "files" / "archives"
