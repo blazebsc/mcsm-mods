@@ -18,6 +18,12 @@ directory — enable/disable from TTMod's in-game Mods menu.
 | [config-showcase](mods/config-showcase/) | Every config type (bool/int/float/string/enum/color) in action. | Template |
 | [mixed-demo](mods/mixed-demo/) | Native plugin + Lua bridge (`ttmod.native`) template. | Template |
 
+Foreign-format converters (in `tools/`): `umod_to_ttmod.py` converts uMod
+PNG texture packs, and `loose_to_ttmod.py` wraps loose-file mods
+(Nexus/GameBanana archive drops: `.d3dtx`/`.d3dmesh`/`.skl`/`.prop`
+payloads) into TTMod mods — output is generated locally from your
+game files; check each source mod's redistribution terms.
+
 More mods land here as they graduate from ttmod's `examples/`
 (probe mods stay in ttmod; player-facing mods live here).
 
