@@ -36,12 +36,12 @@ python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
 
 ## Honest limits (v1)
 
-- **Body only**: torso, arms and hands come from your skin. The
-  **head, hair and face keep Jesse's original texture** — mapping the
-  Java head onto Jesse's head UVs is future work.
 - **Male A slot only** for now (bottom-middle portrait).
-- The Java skin's transparent **overlay layer** (hat/jacket layer)
-  is ignored.
+- **Hair comes from your skin's overlay layer** (the second head box
+  in skin editors — the hat/hair layer). If your skin has no overlay
+  hair, Jesse keeps his own hair colour there.
+- Mouth-expression variants (talking/scared/etc.) keep Jesse's
+  painted mouth except the default expression.
 - Your own game files are read from your install; the generated mod
   contains rebuilt archives made from them. Nothing is uploaded.
 

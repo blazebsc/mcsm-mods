@@ -13,11 +13,13 @@ Usage:
 Requirements: Python 3.10+ standard library only (the .ttarch2
 reader/writer is vendored next to this script: mcsm-sdk, MIT).
 
-Known limits (v1): Male A appearance only; body regions only - the
-head/hair/face keep Jesse's original texture (head UV mapping is
-future work); Java "overlay" layer pixels are ignored.
+Head/face/hair are mapped too (UV-derived table below): base layer
+for skin/eyes/mouth, overlay layer for hair. Known limits: Male A
+only; mouth-expression meshes other than the default keep Jesse's
+painting; Female appearances not mapped yet.
 """
 import argparse
+import base64
 import json
 import struct
 import sys
@@ -56,6 +58,70 @@ JOBS = [
     ((47, 87), (40, 16, 16, 16), False),   # right arm
 ]
 
+
+# Head/face pixel map derived 2026-12-15 from the UVs of
+# skM1_jesseMale_{head,eyes,mouthDefault,brows,hair}.d3dmesh (via a
+# TelltaleToolKit dump): each entry is atlas_pixel_index, java_x, java_y
+# (4 bytes, <HBB). Head base layer for head/eyes/mouth/brows, overlay
+# layer (second head box at x+32) for hair. Male meshes only.
+HEAD_MAP_B64 = (
+    "TCAoCE0gKQhOICoITyArCFAgLAhRICwIUiAtCMIgMADDIDEAxCAyAMUgMwDGIDQAxyA0AMggNQDJ"
+    "IDYAyiA3AMwgKAnNICkJziAqCc8gKwnQICwJ0SAsCdIgLQnTIC4J1CAvCdYgKADXICgB2CAoAtkg"
+    "KAPaICgE2yAoBdwgKAbdICgHQiEwAUMhMQFEITIBRSEzAUYhMwFHITQBSCE1AUkhNgFKITcBTCEo"
+    "Ck0hKQpPISsKUyEuClQhLwpWISkAVyEpAVghKQJZISkDWiEpBFshKQVcISkGXSEpB4QhFwOFIRcE"
+    "hiEXBYchFwaIIRcHiSEYD4ohGA6LIRgNjCEYDI0hGAuOIRgKjyEYCZAhGAiRIQ8AkiEOAJMhDQCU"
+    "IQwAlSELAJYhCgCXIQkAmCEIAMIhMALDITECxCEyAsUhMwLGITQCxyE0AsghNQLJITYCyiE3Aswh"
+    "KAvUIS8L1iEqANchKgHYISoC2SEqA9ohKgTbISoF3CEqBt0hKgfeISoHBCIWAwUiFgQGIhYFByIW"
+    "BggiFgcJIhkPCiIZDgsiGQ0MIhkMDSIZCw4iGQoPIhkJECIZCBEiDwESIg4BEyINARQiDAEVIgsB"
+    "FiIKARciCQEYIggBQiIwA0MiMQNEIjIDRSIzA0YiMwNHIjQDSCI1A0kiNgNKIjcDTCIoDE0iKQxO"
+    "IioMTyIrDFAiLAxRIiwMUiItDFMiLgxUIi8LViIrAFciKwFYIisCWSIrA1oiKwRbIisFXCIrBl0i"
+    "KwdeIisHhCIVA4UiFQSGIhUFhyIVBogiFQeJIhoPiiIaDosiGg2MIhoMjSIaC44iGgqPIhoJkCIa"
+    "CJEiDwKSIg4CkyINApQiDAKVIgsCliIKApciCQKYIggCwiIwBMMiMQTEIjIExSIzBMYiMwTHIjQE"
+    "yCI1BMkiNgTKIjcEzCIoDM0iKQzOIioMzyIrDNAiLAzRIiwM0iItDNMiLgzUIi8M1iIrANciKwHY"
+    "IisC2SIrA9oiKwTbIisF3CIrBt0iKwfeIisHBCMUAwUjFAQGIxQFByMUBggjFAcJIxsPCiMbDgsj"
+    "Gw0MIxsMDSMbCw4jGwoPIxsJECMbCBEjDwMSIw4DEyMNAxQjDAMVIwsDFiMKAxcjCQMYIwgDQiMw"
+    "BUMjMQVEIzIFRSMzBUYjMwVHIzQFSCM1BUkjNgVKIzcFTCMoDU0jKQ1OIyoNTyMrDVAjKw1RIywN"
+    "UiMtDVMjLg1UIy8NViMsAFcjLAFYIywCWSMsA1ojLARbIywFXCMsBl0jLAdeIywHhCMTA4UjEwSG"
+    "IxMFhyMTBogjEweJIxwPiiMcDosjHA2MIxwMjSMcC44jHAqPIxwJkCMcCJEjDwSSIw4EkyMNBJQj"
+    "DASVIwsEliMKBJcjCQSYIwgEwiMwBsMjMQbEIzIGxSMzBsYjMwbHIzQGyCM1BskjNgbKIzcGzCMo"
+    "Ds0jKQ7OIyoOzyMrDtAjKw7RIywO0iMtDtMjLg7UIy8O1iMtANcjLQHYIy0C2SMtA9ojLQTbIy0F"
+    "3CMtBt0jLQfeIy0HBCQSAwUkEgQGJBIFByQSBggkEgcJJB0PCiQdDgskHQ0MJB0MDSQdCw4kHQoP"
+    "JB0JECQdCBEkDwUSJA4FEyQNBRQkDAUVJAsFFiQKBRckCQUYJAgFQiQwB0MkMQdEJDIHRSQzB0Yk"
+    "MwdHJDQHSCQ1B0kkNgdKJDcHTCQoD00kKQ9OJCoPTyQrD1AkKw9RJCwPUiQtD1MkLg9UJC8PViQu"
+    "AFckLgFYJC4CWSQuA1okLgRbJC4FXCQuBl0kLgdeJC4HhCQRA4UkEQSGJBEFhyQRBogkEQeJJB4P"
+    "iiQeDoskHg2MJB4MjSQeC44kHgqPJB4JkCQeCJEkDwaSJA4GkyQNBpQkDAaVJAsGliQKBpckCQaY"
+    "JAgG1iQvANckLwHYJC8C2SQvA9okLwTbJC8F3CQvBt0kLwfeJC8HBCUQAwUlEAQGJRAFByUQBggl"
+    "EAcJJR8PCiUfDgslHw0MJR8MDSUfCw4lHwoPJR8JECUfCBElDwcSJQ4HEyUNBxQlDAcVJQsHFiUK"
+    "BxclCQcYJQgHRSUwCEYlMQhHJTIISCUzCEklNAhKJTUISyU2CEwlNwhPJToIUCU7CFElOwhSJTwI"
+    "UyU9CFQlPghVJT8IViUgCFclIQhYJSIIWSUjCFolJAhbJSUIXCUmCF0lJwiJJQAIiiUBCIslAgiM"
+    "JQMIjSUECI4lBQiPJQYIkCUHCJElCAiSJQkIkyUKCJQlCwiVJQwIliUNCJclDgiYJQ8ImSUQCJol"
+    "EQibJRIInCUTCJ0lFAieJRUInyUWCKAlFwilJQkLqCUNC8UlMAnGJTEJxyUyCcglMwnJJTQJyiU1"
+    "CcslNgnMJTcJzSU4Cc4lOQnPJToJ0CU7CdElOwnSJTwJ0yU9CdQlPgnVJT8J1iUgCdclIQnYJSIJ"
+    "2SUjCdolJAnbJSUJ3CUmCd0lJwkJJgAJCiYBCQsmAgkMJgMJDSYECQ4mBQkPJgYJECYHCREmCAkS"
+    "JgkJEyYKCRQmCwkVJgwJFiYNCRcmDgkYJg8JGSYQCRomEQkbJhIJHCYTCR0mFAkeJhUJHyYWCSAm"
+    "FwlFJjAKRiYxCkcmMgpIJjMKSSY0CkomNQpLJjYKTCY3Ck0mOApOJjkKTyYnC1AmMAtRJjsKUiY8"
+    "ClMmPQpUJj4KVSY/ClYmIApXJiEKWCYiClkmIwpaJiQKWyYlClwmJgpdJicKiSYACoomAQqLJgIK"
+    "jCYDCo0mBAqOJgUKjyYGCpAmBwqRJggKlCYLCpUmDAqYJg8KmSYQCpomEQqbJhIKnCYTCp0mFAqe"
+    "JhUKnyYWCqAmFwqmJgsOpyYMDsUmMAvGJjELxyYyC8gmMwvJJjQLyiY1C8smNgvMJjcLzSY4C84m"
+    "OQvPJicL0CYwDNEmJwrSJjwL0yY9C9QmPgvVJj8L1iYgC9cmIQvYJiIL2SYjC9omJAvbJiUL3CYm"
+    "C90mJwsJJwALCicBCwsnAgsMJwMLDScECw4nBQsPJwYLECcHCxEnCAsUJwsLFScMCxgnDwsZJxAL"
+    "GicRCxsnEgscJxMLHScUCx4nFQsfJxYLICcXC0UnMAtIJzMMSSc0C0onNQtLJzYLTCc3C00nOAtO"
+    "JzkLTyc6C1AnOwtRJycKUic4DFMnPQxUJz4MVSc/DFYnIAxXJyEMWCciDFknIwxaJyQMXScnDIkn"
+    "AAyKJwEMiycCDIwnAwyNJwQMjicFDI8nBgyQJwcMkScIDJInCQyTJwoMlCcLDJUnDAyWJw0MlycO"
+    "DJgnDwyZJxAMmicRDJsnEgycJxMMnScUDJ4nFQyfJxYMoCcXDMgnMwzJJzQMyic1DMsnNgzMJzcM"
+    "zSc4DM4nOQzPJzAK0CcwCtEnPAzSJz8M0yc9DNQnPgzVJz8M1icgDNcnIQzYJyIM2ScjDNonJAwJ"
+    "KAANCigBDQsoAg0MKAMNDSgEDQ4oDQ0PKA4NECgPDREoCA0SKAkNEygKDRQoCw0VKAwNFigNDRco"
+    "Dg0YKA8NGSgIDRooCQ0bKAoNHCgTDR0oFA0eKBUNHygWDSAoFw1IKDMNSSg0DUooNQ1LKDYNTCg3"
+    "DU0oOA1OKDkNTyg6DVAoOw1RKDwNUig8DVMoPQ1UKD4NVSg/DVYoIA1XKCENWCgiDVkoIw1aKCQN"
+    "iSgADoooAQ6LKAIOjCgDDo0oBA6OKA0OjygODpAoDw6RKAgOkigJDpMoCg6UKAsOlSgMDpYoDQ6X"
+    "KA4OmCgPDpkoCA6aKAkOmygKDpwoEw6dKBQOnigVDp8oFg6gKBcOyCgzDskoNA7KKDUOyyg2Dswo"
+    "Nw7NKDgOzig5Ds8oOg7QKDsO0Sg8DtIoPA7TKD0O1Cg+DtUoPw7WKCAO1yghDtgoIg7ZKCMO2igk"
+    "DgkpAA8KKQEPCykCDwwpAw8NKQQPDikNDw8pDg8QKQ8PESkIDxIpCQ8TKQoPFCkLDxUpDA8WKQ0P"
+    "FykODxgpDw8ZKQgPGikJDxspCg8cKRMPHSkUDx4pFQ8fKRYPICkXD0opNQ9LKTYPTCk3D00pOA9O"
+    "KTkPTyk6D1ApOw9RKTwPUik8D1MpPQ9UKT4PVSk/D1YpIA9XKSEPWCkiD5EpCAiSKQkIkykKCJQp"
+    "CwiVKQwIlikNCJcpDgiYKQ8IESoICRIqCQkTKgoJFCoLCRUqDAkWKg0JFyoOCRgqDwmBKg0IgioK"
+    "D4MqCAqEKg8KkSoICpIqCQqTKgoKlCoLCpUqDAqWKg0KlyoOCpgqDwoBKw4IAisJDwMrCAoEKw8K"
+)
 
 # ---------------------------------------------------------------- PNG decode
 def read_png_rgba(path: Path) -> tuple[bytes, int, int]:
@@ -207,6 +273,14 @@ def convert(tex: bytes, skin: bytes, sw: int) -> bytes:
                 continue
             out[y * ATLAS + x] = (skin[si], skin[si + 1], skin[si + 2])
 
+    # head/face/hair via the UV-derived pixel map
+    raw = base64.b64decode(HEAD_MAP_B64)
+    for i in range(0, len(raw), 4):
+        atlas_idx, jx, jy = struct.unpack_from("<HBB", raw, i)
+        si = (jy * sw + jx) * 4
+        if skin[si + 3] >= 128:
+            out[atlas_idx] = (skin[si], skin[si + 1], skin[si + 2])
+
     px = tex[HDR:]
     bgra = bytearray(len(px))
     for n, (r, g, b) in enumerate(out):
@@ -262,9 +336,9 @@ def main() -> int:
         "id": "skin.java-import",
         "name": args.name,
         "version": "1.0.0",
-        "description": "Your Minecraft Java skin (torso/arms/legs) worn by Jesse "
-                       "(Male A). Generated locally from your own game files; "
-                       "head/face keep Jesse's original texture.",
+        "description": "Your Minecraft Java skin worn by Jesse (Male A): "
+                       "body, face and hair mapped from your skin. Generated "
+                       "locally from your own game files.",
         "api": 1,
         "games": ["minecraft-story-mode:s1"],
         "files": files,
@@ -273,7 +347,8 @@ def main() -> int:
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
           "launch the game, and pick the bottom-middle portrait (Male A).")
-    print("Note: head/hair/face stay Jesse's in v1 - body regions come from your skin.")
+    print("Note: hair comes from your skin's overlay (second) layer - "
+          "if your editor shows a hat/hair layer, that's the one.")
     return 0
 
 
