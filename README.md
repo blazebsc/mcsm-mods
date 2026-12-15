@@ -64,8 +64,12 @@ Mods from this repo work with generic managers today:
   `logs/` from restore. (Verified with Amethyst 2.6.5:
   `amethyst-mod-manager-cli list-games` shows the game; finish the
   folder pick in the GUI.)
-- **Vortex (Windows):** add Minecraft: Story Mode as a custom game
-  pointing at the game folder; deploy target is the `mods/` folder.
+- **Vortex (Windows):** extension shipped in
+  [`vortex-extension/`](vortex-extension/) — copy it into Vortex's
+  extensions folder; it registers the game (Steam 104754 discovery,
+  deploy target `mods/`) and wraps TTMod zips into their mod-id
+  folders on install. API-verified against upstream `vortex-games`
+  extensions; live-Vortex click-through still pending.
 
 A Thunderstore community application (the preferred long-term home:
 free fast downloads, one-click installs in r2modman/Gale/Amethyst) is
