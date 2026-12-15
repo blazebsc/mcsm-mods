@@ -1,0 +1,29 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tools compile
+        run: python3 -m py_compile tools/*.py tools/skin-converter/convert_java_skin.py
+      - name: Catalog matches manifests
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          cat = json.loads(Path("catalog.json").read_text())
+          ids = {m["id"] for m in cat["mods"]}
+          want = set()
+          for p in Path("mods").glob("*/manifest.json"):
+              want.add(json.loads(p.read_text())["id"])
+          assert ids == want, f"catalog {sorted(ids)} != manifests {sorted(want)} — rerun tools/make_catalog.py"
+          for m in cat["mods"]:
+              assert m["sha256"] is None or len(m["sha256"]) == 64, m["id"]
+          print(f"catalog ok: {len(ids)} mods")
+          EOF
+      - name: Skin converter syntax
+        run: python3 tools/skin-converter/convert_java_skin.py --help >/dev/null

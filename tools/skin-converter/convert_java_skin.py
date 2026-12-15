@@ -29,7 +29,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "mcsm-sdk"))
 from mcsm import Archive  # noqa: E402  (vendored, MIT)
 
-TEXTURES = {"male": "skM1_jesseMaleA.d3dtx", "female": "skM1_jesseFemaleA.d3dtx"}
+# target -> (texture entry, head-map constant name, portrait label)
+# Head maps are per-sex (meshes differ); body jobs are shared.
+TARGETS = {
+    "male-a": ("skM1_jesseMaleA.d3dtx", "male", "bottom-middle portrait (Male A)"),
+    "male-b": ("skM1_jesseMaleB.d3dtx", "male", "bottom-right portrait (Male B)"),
+    "male-base": ("skM1_jesseMale.d3dtx", "male", "bottom-left portrait (Male base)"),
+    "female-a": ("skM1_jesseFemaleA.d3dtx", "female", "top-middle portrait (Female A)"),
+    "female-b": ("skM1_jesseFemaleB.d3dtx", "female", "top-right portrait (Female B)"),
+    "female-base": ("skM1_jesseFemale.d3dtx", "female", "top-left portrait (Female base)"),
+}
 
 
 def pixel_offset(tex: bytes) -> int:
@@ -145,46 +154,54 @@ FEMALE_HEAD_MAP_B64 = (
     "IhkPCiIZDgsiGQ0MIhkMDSIZCw4iGQoPIhkJECIZCBEiDwESIg4BEyINARQiDAEVIgsBFiIKARci"
     "CQEYIggBTCI4DE0iOQxOIjoMTyI7DFAiPAxRIj4MUiI/DFQiLwJVIi8CbCIoAm0iKQJuIioCbyIr"
     "AnAiLAJxIi0CciIuAoQiFQOFIhUEhiIVBYciFQaIIhUHiSIaD4oiGg6LIhoNjCIaDI0iGguOIhoK"
-    "jyIaCZAiGgiRIg8CkiIOApMiDQKUIgwClSILApYiCgKXIgkCmCIIAswiOA3NIjkNziI6Dc8iOw3Q"
-    "IjwN0SI+DdIiPw3UIi8B1SIvAewiKAHtIikB7iIqAe8iKwHwIiwB8SItAfIiLgEEIxQDBSMUBAYj"
-    "FAUHIxQGCCMUBwkjGw8KIxsOCyMbDQwjGwwNIxsLDiMbCg8jGwkQIxsIESMPAxIjDgMTIw0DFCMM"
-    "AxUjCwMWIwoDFyMJAxgjCANMIzgNTSM5DU4jOg1PIzsNUCM8DVEjPg1SIz8NUyMuAFQjLwBVIy8A"
-    "bCMoAG0jKQBuIyoAbyMrAHAjLABxIy0AhCMTA4UjEwSGIxMFhyMTBogjEweJIxwPiiMcDosjHA2M"
-    "IxwMjSMcC44jHAqPIxwJkCMcCJEjDwSSIw4EkyMNBJQjDASVIwsEliMKBJcjCQSYIwgEzCM4Ds0j"
-    "OQ7OIzoOzyM7DtAjPA7RIz4O0iM/DtMjLgDUIy8A1SMvAAQkEgMFJBIEBiQSBQckEgYIJBIHCSQd"
-    "DwokHQ4LJB0NDCQdDA0kHQsOJB0KDyQdCRAkHQgRJA8FEiQOBRMkDQUUJAwFFSQLBRYkCgUXJAkF"
-    "GCQIBUwkOA9NJDkPTiQ6D08kOw9QJDwPUSQ+D1IkPw+EJBEDhSQRBIYkEQWHJBEGiCQRB4kkHg+K"
-    "JB4OiyQeDYwkHgyNJB4LjiQeCo8kHgmQJB4IkSQPBpIkDgaTJA0GlCQMBpUkCwaWJAoGlyQJBpgk"
-    "CAbOJDoPzyQ7D9AkPA/RJD4PBCUQAwUlEAQGJRAFByUQBgglEAcJJR8PCiUfDgslHw0MJR8MDSUf"
-    "Cw4lHwoPJR8JECUfCBElDwcSJQ4HEyUNBxQlDAcVJQsHFiUKBxclCQcYJQgHiSUACIolAQiLJQII"
-    "jCUDCI0lBAiOJQUIjyUGCJAlBwiRJQgIkiUJCJMlCgiUJQsIlSUMCJYlDQiXJQ4ImCUPCJklEAia"
-    "JREImyUSCJwlEwidJRQIniUVCJ8lFgigJRcIpSUJC6glDQvHJSgIyCUpCMslIAjMJSEIzSUiCM4l"
-    "IwjPJSQI0CUwCNElMQjSJTII0yUzCNQlNAjVJTQI1iU1CNclNgjYJTcI2SUsCNolLQjbJS4I3CUv"
-    "CN0lLwgJJgAJCiYBCQsmAgkMJgMJDSYECQ4mBQkPJgYJECYHCREmCAkSJgkJEyYKCRQmCwkVJgwJ"
-    "FiYNCRcmDgkYJg8JGSYQCRomEQkbJhIJHCYTCR0mFAkeJhUJHyYWCSAmFwlHJigJSCYpCUsmIAlM"
-    "JiEJTSYiCU4mIwlPJiQJUCYwCVEmMQlSJjIJUyYzCVQmNAlVJjQJViY1CVcmNglYJjcJWSYsCVom"
-    "LQlbJi4JXCYvCV0mLwlpJioIaiYrCGsmLAhsJi0IbSYuCG4mLwiJJgAKiiYBCosmAgqMJgMKjSYE"
-    "Co4mBQqPJgYKkCYHCpEmCAqUJgsKlSYMCpgmDwqZJhAKmiYRCpsmEgqcJhMKnSYUCp4mFQqfJhYK"
-    "oCYXCqUmCg6mJgsOpyYMDqgmDQ7HJigKyCYpCssmIArMJiEKzSYiCs4mIwrPJiQK0CYwCtEmMQrS"
-    "JjIK0yYzCtQmNArVJjQK1iY1CtcmNgrYJjcK3CYvCt0mLwrpJioI6iYrCO4mLwgJJwALCicBCwsn"
-    "AgsMJwMLDScECw4nBQsPJwYLECcHCxEnCAsUJwsLFScMCxgnDwsZJxALGicRCxsnEgscJxMLHScU"
-    "Cx4nFQsfJxYLICcXCyUnDA4mJwwOJycLDignCw5HJygKSCcpCksnIApMJyEKTSciCk4nIwpPJyQK"
-    "UCcwClEnMQpSJzIKUyczClQnNApVJzQKVic1ClcnNgpYJzcKXCcvCl0nLwqJJwAMiicBDIsnAgyM"
-    "JwMMjScEDI4nBQyPJwYMkCcHDJEnCAySJwkMkycKDJQnCwyVJwwMlicNDJcnDgyYJw8MmScQDJon"
-    "EQybJxIMnCcTDJ0nFAyeJxUMnycWDKAnFwzLJyALzCchC80nIgvOJyMLzyckC9AnJAvRJzEL0icy"
-    "C9MnMwvUJzQL1Sc0C9YnNQvXJzYL2Cc3CwkoAA0KKAENCygCDQwoAw0NKAQNDigNDQ8oDg0QKA8N"
-    "ESgIDRIoCQ0TKAoNFCgLDRUoDA0WKA0NFygODRgoDw0ZKAgNGigJDRsoCg0cKBMNHSgUDR4oFQ0f"
-    "KBYNICgXDUsoIAxMKCELTSgiC04oIwtPKCQLUCgkC1EoMQtSKDILUygzC1QoNAtVKDQLVig1C1co"
-    "NgtYKDcLiSgADoooAQ6LKAIOjCgDDo0oBA6OKA0OjygODpAoDw6RKAgOkigJDpMoCg6WKA0OlygO"
-    "DpgoDw6ZKAgOmigJDpsoCg6cKBMOnSgUDp4oFQ6fKBYOoCgXDssoIAzMKCEMzSgiDM4oIwzPKCQM"
-    "0CgkDNEoMQzSKDIM0ygzDNQoNAzVKDQM1ig1DNcoNgzYKDcMCSkADwopAQ8LKQIPDCkDDw0pBA8O"
-    "KQ0PDykODxApDw8RKQgPEikJDxMpCg8UKQsPFSkMDxYpDQ8XKQ4PGCkPDxkpCA8aKQkPGykKDxwp"
-    "Ew8dKRQPHikVDx8pFg8gKRcPSykgDUwpIQ1NKSINTikjDU8pJA1QKSQNUSkxDVIpMg1TKTMNVCk0"
-    "DVUpNA1WKTUNVyk2DVgpNw2EKQsHkSkICJIpCQiTKQoIlCkLCJUpDAiWKQ0IlykOCJgpDwjLKSAN"
-    "zCkhDc0pIg3OKSMNzykkDdApJA3RKSUN0ikyDdMpMw3UKTQN1Sk0DdYpNQ3XKTYN2Ck3DREqCAkS"
-    "KgkJEyoKCRQqCwkVKgwJFioNCRcqDgkYKg8JSyogDkwqIQ5NKiIOVio1DlcqNg5YKjcOgSoJCJEq"
-    "CAqSKgkKkyoKCpQqCwqVKgwKlioNCpcqDgqYKg8KyyogD9cqNg/YKjcPASsJCIErCgiCKwgKoCsL"
-    "DKErDAwgLAsMISwMDA=="
+    "jyIaCZAiGgiRIg8CkiIOApMiDQKUIgwClSILApYiCgKXIgkCmCIIApwiDg2dIg4PniIKCZ8iCwmg"
+    "IgwJoSINCaIiCQ+jIgkNpCIOD6UiCgmmIgsJpyIMCagiDQmpIgkPqiIJDswiOA3NIjkNziI6Dc8i"
+    "Ow3QIjwN0SI+DdIiPw3UIi8B1SIvAewiKAHtIikB7iIqAe8iKwHwIiwB8SItAfIiLgEEIxQDBSMU"
+    "BAYjFAUHIxQGCCMUBwkjGw8KIxsOCyMbDQwjGwwNIxsLDiMbCg8jGwkQIxsIESMPAxIjDgMTIw0D"
+    "FCMMAxUjCwMWIwoDFyMJAxgjCAMeIw0PHyMMDyAjCw8hIwoPJSMNDyYjDA8nIwsPKCMKD0wjOA1N"
+    "IzkNTiM6DU8jOw1QIzwNUSM+DVIjPw1TIy4AVCMvAFUjLwBsIygAbSMpAG4jKgBvIysAcCMsAHEj"
+    "LQCEIxMDhSMTBIYjEwWHIxMGiCMTB4kjHA+KIxwOiyMcDYwjHAyNIxwLjiMcCo8jHAmQIxwIkSMP"
+    "BJIjDgSTIw0ElCMMBJUjCwSWIwoElyMJBJgjCASeIw0OnyMMDqAjCw6hIwoOpSMNDqYjDA6nIwsO"
+    "qCMKDswjOA7NIzkOziM6Ds8jOw7QIzwO0SM+DtIjPw7TIy4A1CMvANUjLwAEJBIDBSQSBAYkEgUH"
+    "JBIGCCQSBwkkHQ8KJB0OCyQdDQwkHQwNJB0LDiQdCg8kHQkQJB0IESQPBRIkDgUTJA0FFCQMBRUk"
+    "CwUWJAoFFyQJBRgkCAUeJAoPHyQLDyAkDA8hJA0PJSQKDyYkCw8nJAwPKCQND0wkOA9NJDkPTiQ6"
+    "D08kOw9QJDwPUSQ+D1IkPw+EJBEDhSQRBIYkEQWHJBEGiCQRB4kkHg+KJB4OiyQeDYwkHgyNJB4L"
+    "jiQeCo8kHgmQJB4IkSQPBpIkDgaTJA0GlCQMBpUkCwaWJAoGlyQJBpgkCAbOJDoPzyQ7D9AkPA/R"
+    "JD4PBCUQAwUlEAQGJRAFByUQBgglEAcJJR8PCiUfDgslHw0MJR8MDSUfCw4lHwoPJR8JECUfCBEl"
+    "DwcSJQ4HEyUNBxQlDAcVJQsHFiUKBxclCQcYJQgHiSUACIolAQiLJQIIjCUDCI0lBAiOJQUIjyUG"
+    "CJAlBwiRJQgIkiUJCJMlCgiUJQsIlSUMCJYlDQiXJQ4ImCUPCJklEAiaJREImyUSCJwlEwidJRQI"
+    "niUVCJ8lFgigJRcIpSUJC6glDQvHJSgIyCUpCMslIAjMJSEIzSUiCM4lIwjPJSQI0CUwCNElMQjS"
+    "JTII0yUzCNQlNAjVJTQI1iU1CNclNgjYJTcI2SUsCNolLQjbJS4I3CUvCN0lLwgJJgAJCiYBCQsm"
+    "AgkMJgMJDSYECQ4mBQkPJgYJECYHCREmCAkSJgkJEyYKCRQmCwkVJgwJFiYNCRcmDgkYJg8JGSYQ"
+    "CRomEQkbJhIJHCYTCR0mFAkeJhUJHyYWCSAmFwlHJigJSCYpCUsmIAlMJiEJTSYiCU4mIwlPJiQJ"
+    "UCYwCVEmMQlSJjIJUyYzCVQmNAlVJjQJViY1CVcmNglYJjcJWSYsCVomLQlbJi4JXCYvCV0mLwlp"
+    "JioIaiYrCGsmLAhsJi0IbSYuCG4mLwiCJggOgyYJDoQmCw6FJg8OhiYIDokmAAqKJgEKiyYCCowm"
+    "AwqNJgQKjiYFCo8mBgqQJgcKkSYICpQmCwqVJgwKmCYPCpkmEAqaJhEKmyYSCpwmEwqdJhQKniYV"
+    "Cp8mFgqgJhcKpSYKDqYmCg6nJg0OqCYNDscmKArIJikKyyYgCswmIQrNJiIKziYjCs8mJArQJjAK"
+    "0SYxCtImMgrTJjMK1CY0CtUmNArWJjUK1yY2CtgmNwrcJi8K3SYvCukmKgjqJisI7iYvCAInDQ8D"
+    "JwsOBCcIDgUnDw8GJwgPCScACwonAQsLJwILDCcDCw0nBAsOJwULDycGCxAnBwsRJwgLFCcLCxUn"
+    "DAsYJw8LGScQCxonEQsbJxILHCcTCx0nFAseJxULHycWCyAnFwslJwwOJicMDicnCw4oJwsORyco"
+    "CkgnKQpLJyAKTCchCk0nIgpOJyMKTyckClAnMApRJzEKUicyClMnMwpUJzQKVSc0ClYnNQpXJzYK"
+    "WCc3ClwnLwpdJy8KgicKD4MnCg6EJwoIhScND4YnCg6JJwAMiicBDIsnAgyMJwMMjScEDI4nBQyP"
+    "JwYMkCcHDJEnCAySJwkMkycKDJQnCwyVJwwMlicNDJcnDgyYJw8MmScQDJonEQybJxIMnCcTDJ0n"
+    "FAyeJxUMnycWDKAnFwylJw4PpicMD6cnCw+oJwkPyycgC8wnIQvNJyILzicjC88nJAvQJyQL0Scx"
+    "C9InMgvTJzML1Cc0C9UnNAvWJzUL1yc2C9gnNwsCKAsPAygLDgQoCwgFKAwPBigMDgkoAA0KKAEN"
+    "CygCDQwoAw0NKAQNDigNDQ8oDg0QKA8NESgIDRIoCQ0TKAoNFCgLDRUoDA0WKA0NFygODRgoDw0Z"
+    "KAgNGigJDRsoCg0cKBMNHSgUDR4oFQ0fKBYNICgXDSYoDA4nKAsOSyggDEwoIQtNKCILTigjC08o"
+    "JAtQKCQLUSgxC1IoMgtTKDMLVCg0C1UoNAtWKDULVyg2C1goNwuCKAwPgygMDoQoDAiFKAsPhigN"
+    "DokoAA6KKAEOiygCDowoAw6NKAQOjigNDo8oDg6QKA8OkSgIDpIoCQ6TKAoOlCgLDpUoDA6WKA0O"
+    "lygODpgoDw6ZKAgOmigJDpsoCg6cKBMOnSgUDp4oFQ6fKBYOoCgXDqYoCw+nKAwPyyggDMwoIQzN"
+    "KCIMzigjDM8oJAzQKCQM0SgxDNIoMgzTKDMM1Cg0DNUoNAzWKDUM1yg2DNgoNwwCKQ0PAykNDgQp"
+    "DQgFKQoPCSkADwopAQ8LKQIPDCkDDw0pBA8OKQ0PDykODxApDw8RKQgPEikJDxMpCg8UKQsPFSkM"
+    "DxYpDQ8XKQ4PGCkPDxkpCA8aKQkPGykKDxwpEw8dKRQPHikVDx8pFg8gKRcPJikLCScpDAlLKSAN"
+    "TCkhDU0pIg1OKSMNTykkDVApJA1RKTENUikyDVMpMw1UKTQNVSk0DVYpNQ1XKTYNWCk3DYQpCweR"
+    "KQgIkikJEJMpChCUKQsQlSkMEJYpDRCXKQ4QmCkPCMspIA3MKSENzSkiDc4pIw3PKSQN0CkkDdEp"
+    "JQ3SKTIN0ykzDdQpNA3VKTQN1ik1DdcpNg3YKTcNDCoIEA4qDhAQKggIESoPEBIqCQgTKgoIFCoL"
+    "CBUqDAgWKg0IFyoOCBgqCBAZKg8ISyogDkwqIQ5NKiIOVio1DlcqNg5YKjcOgSoJCIIqCwiMKggQ"
+    "jSoPCI4qDhCPKggIkCoICZEqDhCSKgkJkyoKCZQqCwmVKgwJlioNCZcqDgmYKgkQmSoPCcsqIA/X"
+    "KjYP2Co3DwErCQgCKwwIDCsIEA0rDwkOKw4QDysICRArCAoRKwgJEisOEBMrDRAUKwwQFSsLEBYr"
+    "ChAXKwkQGCsPCRkrDwqBKwoIgisICowrCRCNKw8KjisPEI8rCAqRKwgKkisJCpMrCgqUKwsKlSsM"
+    "CpYrDQqXKw4KmCsPCqArCwyhKwwMDCwJEA0sCw4OLA8QICwLDCEsDAyMLAkQjiwPEA=="
 )
 
 # ---------------------------------------------------------------- PNG decode
@@ -363,8 +380,10 @@ def main() -> int:
                                      "(the one containing archives/ and MinecraftStoryMode.exe)")
     ap.add_argument("--out", default=None, help="output mod folder (default: ./skin-import)")
     ap.add_argument("--name", default="My Java Skin", help="display name in the Mods menu")
+    ap.add_argument("--target", default="male-a", choices=list(TARGETS),
+                    help="appearance slot to replace (default: male-a)")
     ap.add_argument("--female", action="store_true",
-                    help="apply to the Female A appearance (top-middle portrait) instead of Male A")
+                    help="alias for --target female-a")
     args = ap.parse_args()
 
     skin_path, game = Path(args.skin), Path(args.game_dir)
@@ -378,8 +397,10 @@ def main() -> int:
     if not base_archive.exists():
         raise SystemExit(f"error: {base_archive} not found - is that the game folder?")
 
-    texture = TEXTURES["female" if args.female else "male"]
-    head_map = FEMALE_HEAD_MAP_B64 if args.female else HEAD_MAP_B64
+    if args.female:
+        args.target = "female-a"
+    texture, sex, portrait = TARGETS[args.target]
+    head_map = FEMALE_HEAD_MAP_B64 if sex == "female" else HEAD_MAP_B64
     with Archive.open(base_archive) as a:
         template = a.read(texture)
     converted = convert(template, skin, w, head_map)
@@ -406,8 +427,7 @@ def main() -> int:
         "id": "skin.java-import",
         "name": args.name,
         "version": "1.0.0",
-        "description": "Your Minecraft Java skin worn by Jesse "
-                       f"({'Female' if args.female else 'Male'} A): "
+        "description": f"Your Minecraft Java skin worn by Jesse ({args.target}): "
                        "body, face and hair mapped from your skin. Generated "
                        "locally from your own game files.",
         "api": 1,
@@ -416,7 +436,6 @@ def main() -> int:
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=4) + "\n")
     print(f"\nDone: mod folder written to {out_dir.resolve()}")
-    portrait = "top-middle portrait (Female A)" if args.female else "bottom-middle portrait (Male A)"
     print(f"Next: move the '{out_dir.name}' folder into your game's mods/ folder, "
           f"launch the game, and pick the {portrait}.")
     print("Note: hair comes from your skin's overlay (second) layer - "
