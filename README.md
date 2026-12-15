@@ -73,4 +73,12 @@ Mods from this repo work with generic managers today:
 
 A Thunderstore community application (the preferred long-term home:
 free fast downloads, one-click installs in r2modman/Gale/Amethyst) is
-drafted in [THUNDERSTORE-APPLICATION.md](THUNDERSTORE-APPLICATION.md).
+drafted in [THUNDERSTORE-APPLICATION.md](THUNDERSTORE-APPLICATION.md)
+and submitted.
+
+**Nexus Mods:** an MCSM Season One page already exists
+(nexusmods.com/games/minecraftstorymodeseasonone) with an active mod
+scene (skin packs, character swaps). Our release zips can mirror
+there today — same files as the GitHub releases; note Nexus free-tier
+downloads are speed-capped, so this is a mirror, not the canonical
+host. Vortex extension above works with Nexus downloads unchanged.
