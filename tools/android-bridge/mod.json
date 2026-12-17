@@ -1,0 +1,7 @@
+{
+  "id": "pcbridge",
+  "name": "PC Mod Bridge",
+  "version": "0.1.0",
+  "game": "mcsm-season1",
+  "description": "Converts TTMod packages dropped in Mods/ into Android mods in place (restart to activate). Work in progress: needs the native helper for folder creation and GameBanana zip handling."
+}
