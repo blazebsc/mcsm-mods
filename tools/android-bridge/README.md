@@ -34,13 +34,19 @@ Sandbox Lua here has no `mkdir`/`os.execute`/`io.popen` (verified in
 the loader core strings), and TTMod folders don't contain `lua/`,
 `resources/`, or `lang/` — so pure Lua can't create the target
 layout. Phase 2 is a small native mod (loader supports them:
-`native/<abi>/*.so` exporting `MCSM_NativeInit`, cf. Pillarbox's
-`libpillarbox.so`; NDK r29 available) exposing to Lua:
-`mkdirs(path)`, `listDir(path)`, `copyFile`, and `unzip` (miniz).
-With listing + unzip, the bridge also handles GameBanana zips
-directly: unpack payloads into `Archives/` (the loader's Java side
-auto-converts loose PC `.d3dtx`/`.d3dmesh` there) or build a
-`resources/` ttarch2 set via splice.
+`native/<abi>/*.so` with a `NativeTranslation` descriptor struct —
+magic `NTR1`, version qword, vtable + translation entries, cf.
+Pillarbox's `libpillarbox.so` (60 KB, exported struct only; NDK r29
+available). The loader dlopens it and consumes the descriptor;
+replicating the exact struct layout needs disassembly of the
+loader's consumer code (parked: native loading is also gated by
+the same MCSM_MODS env handoff that returns empty on the test
+emulator — Pillarbox's .so is counted by Java but never loaded
+there). With listing + unzip, the bridge also handles GameBanana
+zips directly: unpack payloads into `Archives/` (the loader's Java
+side auto-converts loose PC `.d3dtx`/`.d3dmesh` there — proven
+working on-device 2026-12-17) or build a `resources/` ttarch2 set
+via splice.
 
 ## Status
 

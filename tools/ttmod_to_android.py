@@ -13,9 +13,9 @@ MCSM API:
   ttmod.log.info/warn/error   -> MCSM.Log (level-prefixed)
   ttmod.mods.list/get         -> MCSM.Mods rows (id/name/version/enabled)
   ttmod.version.string()      -> MCSM.Version (bundle version)
-  ttmod.config.*              -> in-memory only (no loader persistence
-                                 API found in the samples; resets when
-                                 the loader re-runs the chunk)
+  ttmod.config.*              -> MCSM.ReadSettings/WriteSettings
+                                 (persisted settings.json; in-memory
+                                 fallback if unavailable)
   ttmod.game.state()          -> empty snapshot (no equivalent)
   ttmod.ui.queue / ttmod.fs.* -> hard error stub (no equivalent)
   ttmod.native.*              -> hard error stub (no native plugins)
@@ -66,10 +66,19 @@ end
 -- No config-persistence API exists in the Android loader samples:
 -- values live in memory for this chunk run only (the loader re-runs
 -- mod chunks after scene loads, so treat config as ephemeral).
-local _cfg = {}
-ttmod.config.get = function(k) return _cfg[k] end
-ttmod.config.get_all = function() return _cfg end
-ttmod.config.set = function(k, v) _cfg[k] = v return true end
+local _cfg = nil
+local function _cfgTable()
+  if _cfg == nil and MCSM and MCSM.ReadSettings then _cfg = MCSM.ReadSettings(_mod) or {} end
+  if _cfg == nil then _cfg = {} end
+  return _cfg
+end
+ttmod.config.get = function(k) return _cfgTable()[k] end
+ttmod.config.get_all = function() return _cfgTable() end
+ttmod.config.set = function(k, v)
+  _cfgTable()[k] = v
+  if MCSM and MCSM.WriteSettings then MCSM.WriteSettings(_mod, _cfg) end
+  return true
+end
 ttmod.game.state = function()
   return { episodes = {}, archives = 0, resdesc = 0, saves = 0, others = 0, save_dir = "" }
 end
