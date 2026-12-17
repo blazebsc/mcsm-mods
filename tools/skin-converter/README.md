@@ -56,7 +56,9 @@ python convert_java_skin.py myskin.png "C:\Games\Minecraft - Story Mode"
 ## Honest limits (v1)
 
 - **All six appearance slots** work via `--target` (male-a default;
-  male-b, male-base, female-a, female-b, female-base).
+  male-b, male-base, female-a, female-b, female-base). All six
+  appearances verified in-game 2026-12-17 (body-only `--no-head`
+  conversions read cleanest; head mapping is geometry-bound).
 - **Head mapping may glitch**: Jesse's face geometry differs from a
   Minecraft head, so eyes/mouth/hair can stretch or look misplaced.
   Re-run with `--no-head` (or answer No in the wizard) to keep
